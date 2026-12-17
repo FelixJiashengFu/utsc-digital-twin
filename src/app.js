@@ -449,6 +449,7 @@ function select(sel, fly = false) {
   hideTip();
   if (sel?.kind === 'campus') sel = {...sel, id:data.info[sel.info].id};
   state.sel = sel;
+  controls.viewName = null;
   if (sel) setDock('');
   if (!sel) showOptions(false);
   if (sel && narrow()) expandDirectory(false);
@@ -473,6 +474,15 @@ function select(sel, fly = false) {
   $$('.dir-item').forEach(el => el.classList.toggle('active', el.dataset.id === sel?.id));
   if (fly && sel) flyToSelection(sel);
   needsRender = true;
+}
+
+function fitRoute(duration) {
+  const {route, start} = walk;
+  if (!route) return;
+  stopTour(false);
+  hideTip();
+  const pts = [[start.x, start.y, T.height(start.x, start.y)], ...route.pts, [...route.end, T.height(...route.end)]];
+  controls.flyTo({ ...routeView(pts, camera, visibleBox()), viewName: 'route' }, duration);
 }
 
 function renderCard() {
@@ -558,12 +568,7 @@ function renderCard() {
   const plot = $('.profile', card);
   if (plot) bindProfile(plot, walk.route.pts, s.profile, profileMarker);
   const fit = $('.wk-fit', card);
-  if (fit) fit.onclick = () => {
-    stopTour(false);
-    hideTip();
-    const pts = [[walk.start.x,walk.start.y,T.height(walk.start.x,walk.start.y)], ...walk.route.pts, [...walk.route.end,T.height(...walk.route.end)]];
-    controls.flyTo(routeView(pts, camera, visibleBox()));
-  };
+  if (fit) fit.onclick = () => fitRoute();
   const options = $('.wk-options', card);
   if (options) options.onclick = () => { stopTour(false); showOptions(true); };
   $('.card-close', card).addEventListener('click', () => select(null));
@@ -652,7 +657,10 @@ function setStart(tg, name, sel = null) {
   if (walk.dest) computeRoute();
   renderWalkbar();
   renderCard();
-  if (!draggingStart) directory.render();
+  if (!draggingStart) {
+    directory.render();
+    if (controls.viewName === 'route' && walk.route) fitRoute(.45);
+  }
   placePins();
   needsRender = true;
 }
@@ -1148,9 +1156,11 @@ function restoreLink() {
     setIso(link.iso);
     applyLang();
   }
-  select(link.dest || null, !link.view);
+  select(link.dest || null, !link.view && !link.fit);
   if (link.mode) history.replaceState(null, '', hash);
-  if (link.view) {
+  if (link.fit && walk.route) fitRoute();
+  else if (link.fit && link.dest) flyToSelection(link.dest);
+  else if (link.view) {
     const [x,y,z,dist,yaw,pitch] = link.view;
     controls.flyTo({ target:new THREE.Vector3(x,y,z),dist,yaw,pitch }, 1.2);
   }
@@ -1319,6 +1329,9 @@ function onResize() {
   renderer.setSize(W, H, false);
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
+  if (controls.viewName === 'route') requestAnimationFrame(() => {
+    if (controls.viewName === 'route' && !$('#card').hidden) fitRoute(.25);
+  });
   needsRender = true;
 }
 let last = performance.now();

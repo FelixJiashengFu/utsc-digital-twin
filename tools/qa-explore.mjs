@@ -116,6 +116,10 @@ try {
   await p.waitForFunction(()=>!twin.controls.anim);
   check(await pinsVisible(p),'desktop route framing keeps both endpoints exposed');
   await shot(p,'explore-zh');
+  await click('#shareBtn');
+  const fitLink = await p.inputValue('#shareURL');
+  check(fitLink.includes('fit=1') && !fitLink.includes('view='),'route sharing adapts to the receiving screen');
+  await click('#shareClose');
   await p.locator('.profile input').press('End');
   check(await p.isVisible('#profilePin') && (await get('.profile output')).includes('·'),'profile scrubber moves map marker');
   await click('#wbLoc');
@@ -143,6 +147,12 @@ try {
   await p.close();
   for (const [width,height] of [[320,568],[390,844],[768,1024],[1024,768],[844,390]]) {
     const phone=await open(width,height);
+    if (width === 390) {
+      await phone.goto(fitLink);
+      await phone.waitForFunction(()=>twin.controls.viewName==='route' && !twin.controls.anim);
+      check(await pinsVisible(phone),'desktop route link automatically fits on a phone');
+      await phone.click('#langBtn');
+    }
     await search(phone,'ML');
     await phone.locator('.wk-fit').click();
     await phone.waitForFunction(()=>!twin.controls.anim);

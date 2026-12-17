@@ -21,7 +21,7 @@ export function readLink(hash, places, bounds, buildings) {
     const xy = id.split(',').map(Number);
     if (xy.length === 2 && inside(...xy)) return { kind:'point', x:xy[0], y:xy[1] };
   };
-  const out = { dest:decode('to'), start:decode('from'), iso:p.get('iso') === '1', avoid:p.get('avoid') === '1',
+  const out = { fit:p.get('fit') === '1', dest:decode('to'), start:decode('from'), iso:p.get('iso') === '1', avoid:p.get('avoid') === '1',
     zh:p.get('lang') === 'zh', mode:p.get('mode'), pace:Number(p.get('pace')), year:Number(p.get('year')) };
   const view = (p.get('view') || '').split(',').map(Number);
   const [x,y,z,d,a,r] = view;
@@ -48,8 +48,12 @@ export function shareLink(state, controls, date) {
   if (walk.start.name.key !== 'walkMyLoc') {
     if (walk.start.sel) p.set('from', placeKey(walk.start.sel));
     else if (walk.start.name.key === 'walkPinned') p.set('from', placeKey(walk.start));
-    const {target,dist,yaw,pitch} = controls.anim?.to || controls;
-    p.set('view', [...target.toArray(), dist, yaw, pitch].map((v,i) => +v.toFixed(i<4 ? 2 : 4)).join(','));
+    // Preserve the intent of Show route across different screen sizes.
+    if (walk.route && controls.viewName === 'route') p.set('fit','1');
+    else {
+      const {target,dist,yaw,pitch} = controls.anim?.to || controls;
+      p.set('view', [...target.toArray(), dist, yaw, pitch].map((v,i) => +v.toFixed(i<4 ? 2 : 4)).join(','));
+    }
   }
   if (walk.iso) p.set('iso','1');
   if (walk.avoid) p.set('avoid','1');

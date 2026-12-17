@@ -1,7 +1,7 @@
 // A second, north-up view of the same dataset. Paint the expensive parts once,
 // then composite only the route, camera heading and view centre on each frame.
 import * as THREE from 'three';
-import { DATUM, decodeLine } from './world.js?v=0cf91e999b';
+import { DATUM, decodeLine } from './world.js?v=6a3df23277';
 
 export const reliefRamp = ['#18537c', '#218f9b', '#74c4a3', '#eee3a3', '#d89558', '#9e5540'];
 export function terrainMaterial(map, T) {

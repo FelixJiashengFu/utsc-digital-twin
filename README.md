@@ -1,6 +1,6 @@
 # UTSC Digital Twin · 多伦多大学士嘉堡校区数字孪生
 
-[**Explore in English**](https://felixjiashengfu.github.io/utsc-digital-twin/) · [**中文地图**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh) · [**Highland Creek relief**](https://felixjiashengfu.github.io/utsc-digital-twin/#lang=en&mode=relief&year=2026&date=2026-10-20&time=840) · [**环境科学与化学楼**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh#EV)
+[**Explore in English**](https://felixjiashengfu.github.io/utsc-digital-twin/) · [**中文地图**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh) · [**Highland Creek relief**](https://felixjiashengfu.github.io/utsc-digital-twin/#lang=en&mode=relief&year=2026&date=2026-10-20&time=840) · [**去环境科学与化学楼**](https://felixjiashengfu.github.io/utsc-digital-twin/#lang=zh&mode=relief&year=2026&to=w660307913&fit=1&avoid=1&date=2026-10-20&time=840)
 
 Explore the University of Toronto Scarborough in 3D, find a place between classes, or see how
 far the ground drops from the main campus to Highland Creek. The map runs in the browser
@@ -11,7 +11,7 @@ with local three.js assets. Campus geometry is a snapshot from **October 2026**.
 ## Try a walk · 试走一条路线
 
 1. Search for **ML** or **米勒**. From the UTSC bus loop, the model gives about **14 minutes** to
-   Miller Lash House. Select **Show route** to see both endpoints. Move over the elevation chart,
+   Miller Lash House. Select **Show route** to see both endpoints. Share this view to fit the route automatically on another screen. Move over the elevation chart,
    drag it or use the arrow keys to trace the descent on the map.
 2. Choose **Walk from here**, then search for **UTSC bus loop**. The return trip takes longer uphill.
    The chart follows the mapped path. Light connectors to the start and end are estimated separately.

@@ -44,6 +44,7 @@ export class TwinControls {
     this.dirty = true;
     this.lastInput = 0;
     this.settled = true;
+    this.viewName = null;
     this.listeners = { start: [], change: [], tap: [] };
 
     this._ray = new THREE.Raycaster();
@@ -54,7 +55,10 @@ export class TwinControls {
   }
 
   on(ev, fn) { this.listeners[ev].push(fn); }
-  emit(ev, ...a) { for (const fn of this.listeners[ev]) fn(...a); }
+  emit(ev, ...a) {
+    if (ev === 'start') this.viewName = null;
+    for (const fn of this.listeners[ev]) fn(...a);
+  }
 
   // ------------------------------------------------------------ geometry helpers
   forward(out = this._fwd) {
@@ -293,7 +297,8 @@ export class TwinControls {
 
   // ------------------------------------------------------------ animation
   // fly to a view; long trips rise and come back down so the move stays readable
-  flyTo({ target, dist, yaw, pitch }, duration) {
+  flyTo({ target, dist, yaw, pitch, viewName = null }, duration) {
+    this.viewName = viewName;
     const from = { target: this.target.clone(), dist: this.dist, yaw: this.yaw, pitch: this.pitch };
     const to = {
       target: target ? target.clone() : from.target.clone(),
@@ -312,6 +317,7 @@ export class TwinControls {
     this.settled = false;
   }
   rotateBy(dyaw, dpitch) {
+    this.viewName = null;
     this.rotPending.x += dyaw;
     this.rotPending.y += dpitch;
     this.anim = null;
