@@ -1,3 +1,4 @@
+import { browserOptions } from './browser.mjs';
 // Automated browser checks for the built site: language default, zoom smoothness, interactions,
 // views, and screenshots for desktop and phone. Writes qa/report.json and qa/*.png.
 // Usage: deno run -A tools/serve.mjs &  then  deno run -A tools/qa.mjs [url]
@@ -14,11 +15,7 @@ const report = { url: URL_, when: new Date().toISOString(), checks: [], errors: 
 const check = (name, ok, detail) => { report.checks.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== undefined ? '  ' + JSON.stringify(detail) : ''}`); };
 
 // Installed Chrome renders headless on the real GPU; set CHROME to use another browser binary.
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  headless: true,
-  args: ['--ignore-gpu-blocklist'],
-});
+const browser = await chromium.launch(browserOptions);
 
 async function open(ctxOpts) {
   const ctx = await browser.newContext(ctxOpts);
@@ -79,12 +76,14 @@ const setTime = (page, minutes) => page.evaluate((m) => {
     const dir = new THREE_V(ndc.x, ndc.y, 0.5).unproject(camera).sub(camera.position).normalize();
     const anchor = castRay(camera.position.clone(), dir).point.clone();
     const samples = [];
-    const d0 = controls.dist;
+    // The orbit pivot is re-anchored on terrain after the animation ends.
+    // Measure zoom to the fixed cursor anchor, independent of that pivot.
+    const d0 = camera.position.distanceTo(anchor);
     document.querySelector('#scene').dispatchEvent(new WheelEvent('wheel', { deltaY: -100, deltaMode: 0, clientX: x, clientY: y, bubbles: true, cancelable: true }));
     let n = 0;
     const tick = (now) => {
       const p = anchor.clone().project(camera);
-      samples.push({ t: now, dist: controls.dist, px: ((p.x + 1) / 2) * rect.width + rect.left, py: ((1 - p.y) / 2) * rect.height + rect.top });
+      samples.push({ t: now, dist: camera.position.distanceTo(anchor), px: ((p.x + 1) / 2) * rect.width + rect.left, py: ((1 - p.y) / 2) * rect.height + rect.top });
       if (++n < 60) requestAnimationFrame(tick); else res({ d0, samples });
     };
     requestAnimationFrame(tick);
@@ -137,6 +136,10 @@ const setTime = (page, minutes) => page.evaluate((m) => {
   await page.evaluate(() => window.twin.select(null));
   await page.evaluate(() => window.twin.controls.flyTo({ target: window.twin.controls.target.clone().set(-260, 35, -470), dist: 650, pitch: 0.9 }, 0.4));
   await settle(page, 1200);
+  // The north-up inset can cover the projected building. Exercise its toggle
+  // before testing a click through the 3D canvas itself.
+  await page.click('#miniBtn');
+  check('overview can be hidden for map picking', !await page.isVisible('#miniMap'));
   const icPt = await page.evaluate(() => {
     const { data, camera } = window.twin;
     const inf = data.info.find((i) => i.code === 'IC');
@@ -144,6 +147,8 @@ const setTime = (page, minutes) => page.evaluate((m) => {
     const p = new V(inf.lp[0], inf.top - 100 - 4, -inf.lp[1]).project(camera);
     return { x: ((p.x + 1) / 2) * innerWidth, y: ((1 - p.y) / 2) * innerHeight };
   });
+  check('projected IC point is exposed on the canvas', await page.evaluate(({x,y}) =>
+    document.elementFromPoint(x,y+8)?.id === 'scene', icPt));
   await page.mouse.click(icPt.x, icPt.y + 8);
   await settle(page, 500);
   const picked = await page.evaluate(() => document.querySelector('#card h2')?.textContent);

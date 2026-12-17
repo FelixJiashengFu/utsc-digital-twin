@@ -7,7 +7,10 @@
     "fetch": "node tools/fetch.mjs",
     "process": "node tools/process.mjs",
     "build": "node tools/build.mjs",
-    "qa": "node tools/qa.mjs"
+    "serve": "node tools/serve.mjs",
+    "test": "node tools/check.mjs",
+    "qa": "node tools/qa.mjs",
+    "qa:explore": "node tools/qa-explore.mjs"
   },
   "dependencies": {
     "geotiff": "2.1.3"

@@ -1,3 +1,4 @@
+import { browserOptions } from '../browser.mjs';
 // Render the promo video from the real viewer, frame by frame on a virtual clock, and mux it with the
 // soundtrack from tools/promo/music.mjs. Needs the site served locally (tools/serve.mjs) and ffmpeg.
 // Usage:
@@ -30,11 +31,7 @@ const VIRTUAL_CLOCK = `(() => {
   window.__step = (ms) => { vt += ms; for (const [, cb] of q.splice(0)) { try { cb(vt); } catch (e) { console.error(e); } } };
 })();`;
 
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  headless: true,
-  args: ['--ignore-gpu-blocklist', '--hide-scrollbars'],
-});
+const browser = await chromium.launch({ ...browserOptions, args: [...browserOptions.args, '--hide-scrollbars'] });
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'en-CA' });
 await ctx.addInitScript(VIRTUAL_CLOCK);
 const page = await ctx.newPage();

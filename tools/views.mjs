@@ -1,3 +1,4 @@
+import { browserOptions } from './browser.mjs';
 // Render a set of named views to qa/view-*.png (also used for the README preview image).
 // Usage: deno run -A --unsafe-proto tools/views.mjs [url]
 import { chromium } from 'playwright-core';
@@ -17,7 +18,7 @@ const VIEWS = [
   ['core-night', 20 * 60 + 30, [-40, -170], 700, -0.35, 0.55, null],
   ['andrews', 16 * 60, [-170, -250], 330, 0.9, 0.42, 'SW'],
 ];
-const browser = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--ignore-gpu-blocklist'] });
+const browser = await chromium.launch(browserOptions);
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 page.on('pageerror', (e) => console.log('pageerror', String(e)));
 await page.goto(URL_);

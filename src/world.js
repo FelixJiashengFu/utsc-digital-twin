@@ -363,25 +363,44 @@ float facadeWindows(vec4 w, float bid, out float lit) {
           * smoothstep(y0 - fw.y, y0 + fw.y, f.y) * (1.0 - smoothstep(y1 - fw.y, y1 + fw.y, f.y));
   // windows smaller than a pixel would shimmer: fade them into an average tone instead
   float coverage = (x1 - x0) * (y1 - y0);
-  float fade = smoothstep(0.55, 0.25, max(fw.x, fw.y));
+  float fade = 1.0 - smoothstep(0.25, 0.55, max(fw.x, fw.y));
   m = mix(coverage * 0.8, m, fade);
   float r = hash13(vec3(floor(q.x), floor(q.y), bid));
   lit = style > 4.5 && style < 5.5 ? 0.6 : step(0.42, r) * (0.65 + 0.35 * fract(r * 7.13));
+  lit = mix(0.45, lit, fade);
   return m;
 }`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
 winMask = facadeWindows(vWall, vBid, winLit);
 vec3 glass = (vWall.z > 4.5 && vWall.z < 5.5) ? vec3(0.035, 0.037, 0.04) : vec3(0.11, 0.15, 0.19);
+// Recess the glazing at floor edges. Fade fine detail at distance to
+// avoid shimmering when one pixel spans several floors or roof panels.
+if (vWall.z >= 0.0) {
+  float story = vWall.y / max(2.4, vWall.w);
+  float detail = 1.0 - smoothstep(0.09, 0.4, fwidth(story));
+  float reveal = 1.0 - smoothstep(0.0, 0.12, fract(story));
+  float shade = 0.76 + 0.24 * smoothstep(0.0, 4.0, vWall.y);
+  diffuseColor.rgb *= shade * (1.0 - 0.20 * reveal * detail);
+  glass *= mix(1.0, 0.65 + 0.5 * fract(story), detail);
+} else if (vWall.z < -1.5) {
+  vec2 panel = vWall.xy / 4.0;
+  vec2 line = abs(fract(panel + 0.5) - 0.5);
+  vec2 px = max(fwidth(panel), vec2(0.001));
+  vec2 seam = (1.0 - smoothstep(vec2(0.0), px * 1.2, line)) * (1.0 - smoothstep(vec2(0.05), vec2(0.26), px));
+  diffuseColor.rgb *= 1.0 - max(seam.x, seam.y) * 0.12;
+}
 diffuseColor.rgb = mix(diffuseColor.rgb, glass, winMask * 0.88);
 if (abs(vBid - uSel) < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, uSelColor, 0.22);
 else if (abs(vBid - uHover) < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, uSelColor, 0.12);
 `)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.22, winMask);')
       .replace('#include <emissivemap_fragment>', /* glsl */ `#include <emissivemap_fragment>
+float grazing = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
+totalEmissiveRadiance += winMask * (1.0 - uNight) * (0.16 + grazing * grazing) * vec3(0.12, 0.23, 0.33);
 totalEmissiveRadiance += winMask * winLit * uNight * vec3(1.0, 0.72, 0.38) * 1.6;
 if (abs(vBid - uSel) < 0.5) totalEmissiveRadiance += uSelColor * 0.05;`);
   };
-  mat.customProgramCacheKey = () => 'twin-building-v1';
+  mat.customProgramCacheKey = () => 'twin-building-v2';
   mat.userData.uniforms = uniforms;
   // the shadow pass must apply the same timeline growth
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
@@ -444,7 +463,7 @@ export function buildBuildings(data, T) {
       }
     }
     // roof
-    const roofAt = (pts3, nrm) => pts3.map(([x, y, z]) => push(x, z, -y, nrm.x, nrm.y, nrm.z, roofCol, 0, 0, -1));
+    const roofAt = (pts3, nrm) => pts3.map(([x, y, z]) => push(x, z, -y, nrm.x, nrm.y, nrm.z, roofCol, x, y, b.r || rec.ctx ? -1 : -2));
     const tri = (p, q, r) => {
       // p, q, r: [x, yNorth, z]; flat normal, wound counter-clockwise from outside
       const A = new THREE.Vector3(p[0], p[2], -p[1]), B = new THREE.Vector3(q[0], q[2], -q[1]), C = new THREE.Vector3(r[0], r[2], -r[1]);

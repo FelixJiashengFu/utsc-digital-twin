@@ -266,7 +266,7 @@ export class TwinControls {
   }
 
   _key(e) {
-    if (!this.enabled || e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (!this.enabled || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('dialog, input, textarea, select, [contenteditable]')) return;
     const step = this.dist * 0.25;
     const f = this.forward();
     const fx = f.x, fz = f.z, fl = Math.hypot(fx, fz) || 1;
@@ -304,7 +304,8 @@ export class TwinControls {
     const travel = from.target.distanceTo(to.target);
     const hop = Math.log(1 + travel / Math.max(from.dist, to.dist)) * 0.9;
     const dur = duration ?? clamp(0.9 + 0.45 * hop + 0.25 * Math.abs(Math.log(to.dist / from.dist)), 0.9, 2.6);
-    this.anim = { t: 0, dur, from, to, hop, dyaw: wrapAngle(to.yaw - from.yaw) };
+    this.rotPending.set(0, 0);
+    this.anim = { t: 0, dur: matchMedia('(prefers-reduced-motion: reduce)').matches ? .001 : dur, from, to, hop, dyaw: wrapAngle(to.yaw - from.yaw) };
     this.zoomPending = 0;
     this.panVel.set(0, 0);
     this.rotVel.set(0, 0);

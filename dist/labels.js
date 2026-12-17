@@ -12,6 +12,7 @@ export class LabelLayer {
 
   add(item) {
     const el = document.createElement(item.onClick ? 'button' : 'div');
+    el.inert = true;
     el.className = `lbl lbl-${item.kind}`;
     if (item.onClick) {
       el.type = 'button';
@@ -27,12 +28,13 @@ export class LabelLayer {
   setLang(lang) {
     for (const it of this.items) {
       it.el.innerHTML = it.html(lang);
+      if (it.onClick) it.el.setAttribute('aria-label',it.el.textContent);
       it.w = 0;
     }
   }
 
   hide(it) {
-    if (it.on) { it.on = false; it.el.classList.remove('on'); }
+    if (it.on) { it.on = false; it.el.inert = true; it.el.classList.remove('on'); }
   }
 
   update(camera, dist, W, H, kinds, blockers = []) {
@@ -62,14 +64,14 @@ export class LabelLayer {
       const y = Math.round(it.anchor === 'center' ? it.sy - it.h / 2 : it.sy - it.h - 4);
       const pad = it.kind === 'building' ? 4 : 2;
       const r = [x - pad, y - pad, x + it.w + pad, y + it.h + pad];
-      if (r[2] < 0 || r[0] > W || r[3] < 0 || r[1] > H || placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) {
+      if (r[0] < 0 || r[2] > W || r[1] < 0 || r[3] > H || placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) {
         this.hide(it);
         continue;
       }
       placed.push(r);
       const tx = `translate3d(${x}px,${y}px,0)`;
       if (tx !== it.tx) { it.el.style.transform = tx; it.tx = tx; }
-      if (!it.on) { it.on = true; it.el.classList.add('on'); }
+      if (!it.on) { it.on = true; it.el.inert = false; it.el.classList.add('on'); }
     }
   }
 }

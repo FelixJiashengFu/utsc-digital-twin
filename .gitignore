@@ -6,3 +6,5 @@ data/raw/
 qa/
 # rendered promo video, frames and soundtrack (recreate with tools/promo/)
 /promo/
+# macOS metadata on external drives
+._*

@@ -2,7 +2,7 @@
 *, *::before, *::after { transition: none !important; animation: none !important; }
 body.pv-no-top .topbar, body.pv-no-dir #dir, body.pv-no-dock #dock, body.pv-no-ctl .mapctl, body.pv-no-walk #walkbar,
 body.pv-no-card #card, body.pv-no-pins #pins, body.pv-no-labels #labels, body.pv-no-legend #legend { display: none !important; }
-#hint, #tip, #tourBar { display: none !important; }
+#hint, #tip, #tourBar, #inset, #presets { display: none !important; }
 .lbl.on { opacity: 1; }
 
 #promo { position: fixed; inset: 0; z-index: 300; pointer-events: none; color: #fff;

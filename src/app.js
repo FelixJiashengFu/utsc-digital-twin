@@ -5,7 +5,12 @@ import { TwinControls } from './controls.js';
 import { SkySystem, sunPosition, sunTimes } from './sky.js';
 import { LabelLayer } from './labels.js';
 import { STR, fmt } from './i18n.js';
-import { WalkNet, walkSeconds, ribbon, buildIsoMesh, ISO_RAMP, STEPS, INDOOR } from './walk.js';
+import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js';
+import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js';
+import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js';
+import { catalogue, createDirectory } from './directory.js';
+import { bindProfile } from './profile.js';
+import { readLink, shareLink } from './share.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -31,13 +36,13 @@ const state = {
   weather: null,
   tour: null,
   // walking: start {x, y, name, leg}, shortest-time tree from it, destination and its route
-  walk: { start: null, tree: null, dest: null, route: null, pick: false, iso: false },
+  walk: { start: null, tree: null, dest: null, route: null, pick: false, iso: false, avoid: false, pace: 5 },
 };
 const touch = matchMedia('(pointer: coarse)').matches;
 const small = Math.min(innerWidth, innerHeight) < 720;
 const weak = (navigator.deviceMemory || 8) <= 4 || (touch && small);
 // layout follows the same breakpoint as styles.css, so a phone turned sideways gets the wide layout
-const narrow = () => matchMedia('(max-width: 760px)').matches;
+const narrow = () => matchMedia('(max-width: 1000px), (max-height: 580px)').matches;
 const Q = weak ? { tex: 0.62, shadow: 2048, trees: 0.55, dpr: 1.5 } : { tex: 1.25, shadow: 4096, trees: 1, dpr: 2 };
 const t = (k, vars) => fmt(STR[state.lang][k] ?? STR.en[k] ?? k, vars);
 const S = () => STR[state.lang];
@@ -96,12 +101,14 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeou
 
 // ---------------------------------------------------------------- main
 let data, T, B, trees, roads, water, lamps, outline, controls, sky, labels, renderer, scene, camera, terrainMat, groundTex;
+let relief, drawOverview, directory, places, profilePoint;
 let net, iso, routeGroup = null, routeWidth = 0;
 let needsRender = true;
 const canvas = $('#scene');
 const tiltBtn = $('#tiltBtn');
 
 async function main() {
+  $('#retry').onclick = () => location.reload();
   applyLang();
   syncNow();
   try {
@@ -135,7 +142,8 @@ async function main() {
   groundTex = new THREE.CanvasTexture(paintGround(data, scale, dayOfYear(state.day)));
   groundTex.colorSpace = THREE.SRGBColorSpace;
   groundTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  terrainMat = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.97, metalness: 0 });
+  relief = terrainMaterial(groundTex, T);
+  terrainMat = relief.material;
   const sideMat = new THREE.MeshStandardMaterial({ map: strataTexture(), roughness: 1, metalness: 0 });
   scene.add(buildTerrainMeshes(T, terrainMat, sideMat));
   roads = buildRoads(data, T);
@@ -150,7 +158,8 @@ async function main() {
   loadMsg('loadTrees');
   await nextFrame();
   trees = buildTrees(data, T, Q.trees);
-  trees.setSeason(dayOfYear(state.day));
+  lastDoy = dayOfYear(state.day);
+  trees.setSeason(lastDoy);
   scene.add(trees.group);
   lamps = buildStreetLights(data, T);
   scene.add(lamps.group);
@@ -160,9 +169,17 @@ async function main() {
 
   sky = new SkySystem(scene, renderer, Q);
   setupControls();
+  drawOverview = overview($('#miniMap'), data, B, (x, y) => {
+    stopTour(false);
+    controls.flyTo(frameSubject({ target: new THREE.Vector3(x, T.worldY(x,-y), -y), dist: 760, yaw: controls.yaw, pitch: .91 }, camera, visibleBox()));
+  });
+  places = catalogue(data);
+  directory = createDirectory({ data, state, places, esc, message: toast, expand: expandDirectory,
+    choose, duration: (p) => cachedWalk(p)?.time ?? Infinity });
   setupLabels();
-  setupUI();
   setupWalk();
+  setupUI();
+  applyLang();
   updateSun();
   fetchWeather();
   setInterval(tick, 20000);
@@ -173,17 +190,43 @@ async function main() {
   controls.target.set(-60, T.worldY(-60, 40), 40);
   controls.dist = 4300; controls.yaw = -0.62; controls.pitch = 0.95;
   controls.apply();
-  controls.flyTo(homeView(), 2.4);
+  controls.flyTo(homeView(), 1.8);
   requestAnimationFrame(frame);
   // handle for debugging from the console and for the automated browser checks in tools/qa.mjs
   window.twin = { state, controls, data, B, T, camera, renderer, scene, select, setYear, applyMode, castRay, net, setStart, walkTo, frames: 0 };
   loadEl.classList.add('done');
   setTimeout(() => loadEl.remove(), 900);
-  if (location.hash.length > 1) selectByCode(decodeURIComponent(location.hash.slice(1)), true);
+  if (location.hash.length > 1) restoreLink();
+  addEventListener('hashchange', restoreLink);
+}
+
+function visibleBox() {
+  const rect = (sel) => $(sel).getBoundingClientRect();
+  const card = rect('#card'), walkbar = rect('#walkbar');
+  const left = !narrow() && !document.body.classList.contains('dir-closed') ? rect('#dir').right : 0;
+  const right = !narrow() && card.width ? card.left : innerWidth;
+  if (innerHeight <= 580 && innerWidth > innerHeight && card.width) return {left:0, right:card.left, top:142, bottom:rect('#dock').top};
+  const top = Math.max(walkbar.bottom, rect('#tourBar').bottom, rect('.topbar').bottom,
+    !left ? rect('#dir').bottom : 0,
+    narrow() && card.height && innerHeight <= 760 ? rect('.mapctl').bottom : 0);
+  const bottom = narrow() && card.height ? parseFloat(getComputedStyle($('#card')).bottom) + card.height : 0;
+  const edge = bottom ? innerHeight - bottom : rect('#dock').top;
+  return { left, right: right - 44, top, bottom: edge - (card.width || narrow() ? 0 : 48) };
 }
 
 function homeView() {
-  return { target: new THREE.Vector3(-60, T.worldY(-60, 40), 40), dist: 2350, yaw: -0.62, pitch: 0.66 };
+  return frameSubject({ target: new THREE.Vector3(-135, T.worldY(-135, 20), 20), dist: narrow() ? 1750 : 1480, yaw: -0.51, pitch: 0.68 }, camera, visibleBox());
+}
+
+function preset(name) {
+  stopTour(false);
+  select(null);
+  const views = {
+    core: [-60,-125,610,-.42,.48], north: [-346,320,790,-1.02,.49], valley: [95,-610,850,.46,.42],
+  };
+  if (!views[name]) { controls.flyTo(homeView()); return; }
+  const [x,y,dist,yaw,pitch] = views[name];
+  controls.flyTo(frameSubject({ target: new THREE.Vector3(x, T.worldY(x, -y), -y), dist, yaw, pitch }, camera, visibleBox()));
 }
 
 function strataTexture() {
@@ -261,18 +304,19 @@ function setupControls() {
     const hit = pickAt(cx, cy);
     if (state.walk.pick) {
       state.walk.pick = false;
-      if (hit) setStart(hit.rec ? { outer: mainRec(hit.rec).outer } : { x: hit.point.x, y: -hit.point.z }, hit.rec ? recName(hit.rec) : { key: 'walkPinned' });
+      if (hit) startAt(hit.rec ? buildingSelection(hit.rec) : {kind: 'point', x: hit.point.x, y: -hit.point.z});
       renderWalkbar();
       return;
     }
     // any spot on the map: buildings open their card, open ground gets a route card; both show the walk there
+    if (document.body.classList.contains('focus-map')) return;
     if (hit && hit.rec) select(hit.rec.info >= 0 ? { kind: 'campus', info: hit.rec.info } : { kind: 'ctx', rec: hit.rec });
     else if (hit) select({ kind: 'point', x: hit.point.x, y: -hit.point.z });
     else select(null);
   });
   let hoverXY = null;
   canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || controls.mode) { hideTip(); return; }
+    if (e.pointerType !== 'mouse' || controls.mode || document.body.classList.contains('focus-map')) { hideTip(); return; }
     hoverXY = [e.clientX, e.clientY];
     requestHover();
   });
@@ -287,7 +331,7 @@ function setupControls() {
       const hit = pickAt(...hoverXY);
       const rec = hit && hit.rec;
       setHover(rec ? rec.key : -1);
-      if (hit) showTip(rec, ...hoverXY, hoverWalk(hit)); else hideTip();
+      if (hit) showTip(rec, ...hoverXY, hoverWalk(hit), hit.point); else hideTip();
     });
   }
 }
@@ -316,7 +360,7 @@ function setupLabels() {
       pri: 1000 + Math.sqrt(inf.area) + (inf.isNew ? 120 : 0) + (inf.code && inf.code.length === 2 ? 60 : 0),
       maxD: big ? 2900 : tiny ? 420 : 1100,
       visible: () => !(state.timeline && inf.year && inf.year > state.year + 0.2),
-      onClick: () => select({ kind: 'campus', info: i }, true),
+      onClick: () => choose(places.get(inf.id)),
       html: (lang) => {
         const c = data.categories[inf.cat] || { color: '#888' };
         const code = inf.code ? `<b class="code" style="--c:${c.color}">${esc(inf.code)}</b>` : `<i class="dot" style="--c:${c.color}"></i>`;
@@ -325,9 +369,11 @@ function setupLabels() {
     });
   });
   for (const L of data.labels) {
+    const place = places.get([L.t,L.x,L.y].join('~'));
     const h = T.height(L.x, L.y) - DATUM + (L.t === 'road' ? 2 : 4);
     const big = L.s > 300, mid = L.s > 110;
     labels.add({
+      onClick: place && (() => choose(place)),
       kind: L.t === 'road' ? 'road' : L.t === 'water' ? 'water' : 'area', anchor: 'center',
       pos: new THREE.Vector3(L.x, h, -L.y),
       pri: L.t === 'road' ? 300 + L.s / 20 : 200 + L.s / 3,
@@ -337,7 +383,9 @@ function setupLabels() {
     });
   }
   for (const p of data.pois) {
+    const place = places.get([p.t,p.x,p.y].join('~'));
     labels.add({
+      onClick: () => choose(place),
       kind: 'poi', anchor: 'bottom',
       pos: new THREE.Vector3(p.x, p.h - DATUM + 2.5, -p.y),
       pri: p.t === 'bus' ? 500 : 80,
@@ -353,41 +401,85 @@ function recsOf(infoIdx) { return B.recs.filter((r) => r.info === infoIdx); }
 function viewFor(inf) {
   const g = inf.ground - DATUM;
   const h = inf.top - inf.ground;
+  const box = visibleBox();
+  const fit = Math.max(1, innerHeight * .75 / Math.max(220, Math.min(box.right - box.left, box.bottom - box.top)));
   return {
     target: new THREE.Vector3(inf.lp[0], g + h * 0.35, -inf.lp[1]),
-    dist: clamp(Math.sqrt(inf.area) * 3.4 + h * 3.2, 120, 700),
+    dist: clamp((Math.sqrt(inf.area) * 3.4 + h * 3.2) * fit, 155, 1250),
     pitch: 0.6,
     yaw: controls.yaw,
   };
 }
-function select(sel, fly = false) {
-  state.sel = sel;
-  const key = !sel || sel.kind === 'point' ? -1 : sel.kind === 'campus' ? 100000 + sel.info : sel.rec.key;
-  B.uniforms.uSel.value = key;
-  if (outline) { scene.remove(outline); outline.children[0].geometry.dispose(); outline = null; }
-  if (sel && sel.kind !== 'point') { outline = buildOutline(sel.kind === 'campus' ? recsOf(sel.info) : [sel.rec], T); scene.add(outline); }
-  // the walk from the current start to whatever was picked
-  if (!sel) setDest(null);
-  else if (sel.kind === 'point') setDest({ x: sel.x, y: sel.y });
-  else setDest({ outer: mainRec(sel.kind === 'campus' ? recsOf(sel.info)[0] : sel.rec).outer });
-  renderCard();
-  if (sel && sel.kind === 'campus') {
-    const inf = data.info[sel.info];
-    history.replaceState(null, '', inf.code ? '#' + encodeURIComponent(inf.code) : location.pathname + location.search);
-    if (fly) controls.flyTo(viewFor(inf));
-  } else history.replaceState(null, '', location.pathname + location.search);
-  $$('.dir-item').forEach((el) => el.classList.toggle('active', sel && sel.kind === 'campus' && +el.dataset.i === sel.info));
-  needsRender = true;
+function buildingSelection(rec) {
+  return rec.info >= 0 ? {kind:'campus', info:rec.info, id:data.info[rec.info].id} : {kind:'ctx', rec};
 }
-function selectByCode(code, fly) {
-  const i = data.info.findIndex((inf) => inf.code && inf.code.toLowerCase() === code.toLowerCase());
-  if (i >= 0) select({ kind: 'campus', info: i }, fly);
+function targetOf(sel) {
+  if (sel.kind === 'point') return { x: sel.x, y: sel.y };
+  return { outer: mainRec(sel.kind === 'campus' ? recsOf(sel.info)[0] : sel.rec).outer };
+}
+function startAt(sel) {
+  const name = sel.kind === 'point' ? sel.id ? {en:sel.en,zh:sel.zh} : {key:'walkPinned'}
+    : recName(sel.kind === 'campus' ? recsOf(sel.info)[0] : sel.rec);
+  setStart(targetOf(sel), name, sel);
+}
+function choose(sel) {
+  stopTour(false);
+  if (narrow() || innerWidth < 1160) expandDirectory(false);
+  if (narrow()) document.activeElement?.blur();
+  if (walk.pick) {
+    walk.pick = false;
+    startAt(sel);
+    return;
+  }
+  if (sel.kind === 'campus' && data.info[sel.info].year > state.year) {
+    if (state.playing) togglePlay();
+    setYear(2026);
+  }
+  select(sel, true);
+}
+function flyToSelection(sel) {
+  if (sel.kind === 'campus') {
+    controls.flyTo(frameSubject(viewFor(data.info[sel.info]), camera, visibleBox()));
+  } else {
+    const [x,y] = sel.kind === 'point' ? [sel.x,sel.y] : sel.rec.outer[0];
+    controls.flyTo(frameSubject({target:new THREE.Vector3(x, T.worldY(x,-y), -y), dist: 330, pitch: .89, yaw:controls.yaw}, camera, visibleBox()));
+  }
+}
+function select(sel, fly = false) {
+  hideTip();
+  if (sel?.kind === 'campus') sel = {...sel, id:data.info[sel.info].id};
+  state.sel = sel;
+  if (sel) setDock('');
+  if (!sel) showOptions(false);
+  if (sel && narrow()) expandDirectory(false);
+  if (sel && !narrow() && innerWidth < 1160) expandDirectory(false);
+  if (!sel && state.tour) stopTour(false);
+  B.uniforms.uSel.value = !sel || sel.kind === 'point' ? -1 : sel.kind === 'campus' ? 100000 + sel.info : sel.rec.key;
+  if (outline) {
+    scene.remove(outline);
+    outline.children[0].geometry.dispose();
+    outline.children.forEach(o => o.material.dispose());
+    outline = null;
+  }
+  if (sel && sel.kind !== 'point') {
+    outline = buildOutline(sel.kind === 'campus' ? recsOf(sel.info) : [sel.rec], T);
+    scene.add(outline);
+  }
+  setDest(sel && targetOf(sel));
+  renderCard();
+  $('#card').scrollTop = 0;
+  const code = sel?.kind === 'campus' && data.info[sel.info].code;
+  history.replaceState(null, '', code ? '#' + encodeURIComponent(code) : location.pathname + location.search);
+  $$('.dir-item').forEach(el => el.classList.toggle('active', el.dataset.id === sel?.id));
+  if (fly && sel) flyToSelection(sel);
+  needsRender = true;
 }
 
 function renderCard() {
+  profileMarker(null);
   const card = $('#card');
   const sel = state.sel;
-  if (!sel) { card.hidden = true; document.body.classList.remove('has-card'); return; }
+  if (!sel) { card.hidden = true; card.replaceChildren(); document.body.classList.remove('has-card'); return; }
   card.hidden = false;
   document.body.classList.add('has-card');
   const s = S();
@@ -421,8 +513,9 @@ function renderCard() {
         </div>
         <button class="icon-btn card-close" type="button" aria-label="${esc(s.close)}" title="${esc(s.close)}">×</button>
       </div>
-      <h2>${esc(infoName(inf))}</h2>
+      <h2>${esc(infoName(inf) || s.ctx.other)}</h2>
       ${other && other !== infoName(inf) ? `<p class="alt" lang="${state.lang === 'zh' ? 'en' : 'zh-CN'}">${esc(other)}</p>` : ''}
+      <p class="status" id="historic" ${inf.year > state.year ? '' : 'hidden'}>${s.historical}</p>
       ${walkBlock()}
       ${inf.status ? `<p class="status">${esc(inf.status[state.lang])}</p>` : ''}
       <dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>
@@ -444,23 +537,45 @@ function renderCard() {
   } else {
     const ground = T.height(sel.x, sel.y);
     html = `
-      <div class="card-head"><div class="chips"><span class="chip walk">${esc(s.walkRoute)}</span></div>
+      <div class="card-head"><div class="chips"><span class="chip walk">${esc(sel.tag?.[state.lang] || s.walkRoute)}</span></div>
         <button class="icon-btn card-close" type="button" aria-label="${esc(s.close)}" title="${esc(s.close)}">×</button></div>
-      <h2>${esc(placeName(sel.x, sel.y))}</h2>
+      <h2>${esc(sel.id ? nameText(sel) : placeName(sel.x, sel.y))}</h2>
       <p class="alt">${esc(fmt(s.asl, { m: ground.toFixed(0) }))}</p>
       ${walkBlock()}`;
   }
   card.innerHTML = html;
+  if (places.has(sel.id)) {
+    const saved = directory.saved.has(sel.id);
+    const btn = document.createElement('button');
+    btn.className = 'icon-btn save';
+    btn.title = saved ? s.unsave : s.save;
+    btn.setAttribute('aria-label', btn.title);
+    btn.setAttribute('aria-pressed', String(saved));
+    btn.textContent = saved ? '★' : '☆';
+    btn.onclick = () => { directory.toggle(sel.id); renderCard(); $('.save', card)?.focus({preventScroll:true}); };
+    $('.card-close',card).before(btn);
+  }
+  const plot = $('.profile', card);
+  if (plot) bindProfile(plot, walk.route.pts, s.profile, profileMarker);
+  const fit = $('.wk-fit', card);
+  if (fit) fit.onclick = () => {
+    stopTour(false);
+    hideTip();
+    const pts = [[walk.start.x,walk.start.y,T.height(walk.start.x,walk.start.y)], ...walk.route.pts, [...walk.route.end,T.height(...walk.route.end)]];
+    controls.flyTo(routeView(pts, camera, visibleBox()));
+  };
+  const options = $('.wk-options', card);
+  if (options) options.onclick = () => { stopTour(false); showOptions(true); };
   $('.card-close', card).addEventListener('click', () => select(null));
   const here = $('.wk-here', card);
   if (here) here.addEventListener('click', walkFromHere);
   const fly = $('.card-fly', card);
-  if (fly) fly.addEventListener('click', () => controls.flyTo(viewFor(data.info[state.sel.info])));
+  if (fly) fly.addEventListener('click', () => flyToSelection(state.sel));
 }
 
 // ---------------------------------------------------------------- tooltip
 const tip = () => $('#tip');
-function showTip(rec, x, y, w) {
+function showTip(rec, x, y, w, point) {
   const s = S();
   let html = '';
   if (rec && rec.info >= 0) {
@@ -473,11 +588,14 @@ function showTip(rec, x, y, w) {
     html = esc(b.n || s.ctx[type] || s.ctx.other);
   }
   if (w) html += `<span class="tip-walk">🚶 ${esc(fmtDur(w.time))} · ${esc(fmtDist(w.dist))}</span>`;
+  if (state.mode === 'relief') html += `<span>${s.elevation} ${T.height(point.x,-point.z).toFixed(1)} m</span>`;
   if (!html) { hideTip(); return; }
   const el = tip();
   el.innerHTML = html;
   el.hidden = false;
-  el.style.transform = `translate(${x + 14}px, ${y + 16}px)`;
+  const tx = clamp(x + 14, 6, innerWidth - el.offsetWidth - 8);
+  const ty = clamp(y + 16, 6, innerHeight - el.offsetHeight - 8);
+  el.style.transform = `translate(${tx}px, ${ty}px)`;
 }
 function hideTip() { const el = tip(); if (el) el.hidden = true; }
 
@@ -502,7 +620,7 @@ function fmtDur(sec) {
   if (m < 60) return fmt(s.durMin, { m: Math.max(1, m) });
   return fmt(s.durHour, { h: Math.floor(m / 60), m: m % 60 });
 }
-const fmtDist = (d) => (d < 1000 ? `${Math.max(10, Math.round(d / 10) * 10)} m` : `${(d / 1000).toFixed(1)} km`);
+const fmtDist = (d) => (d < 1000 ? `${d < 10 ? Math.round(d) : Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`);
 // a friendly name for a spot on open ground: the nearest named place within 150 m
 function placeName(x, y) {
   let best = null, bd = 150;
@@ -517,23 +635,24 @@ function placeName(x, y) {
 function snapTarget(tg) {
   if (tg.outer) {
     const p = net.snapFootprint(tg.outer);
-    if (p) return { p, x: p.fx, y: p.fy };
+    return p && { p, x: p.fx, y: p.fy };
   }
   const p = net.snap(tg.x, tg.y);
   return p && { p, x: tg.x ?? p.x, y: tg.y ?? p.y };
 }
-function setStart(tg, name) {
+function setStart(tg, name, sel = null) {
   const s = snapTarget(tg);
-  if (!s) return;
+  if (!s) { renderWalkbar(); walkMessage(S().noRoute); return; }
   const leg = Math.hypot(s.x - s.p.x, s.y - s.p.y);
-  walk.start = { x: s.x, y: s.y, name, leg };
-  walk.tree = net.tree(s.p, walkSeconds(leg, s.p.z - T.height(s.x, s.y)) * OFF_PATH);
+  walk.start = { x: s.x, y: s.y, name, leg, sel, target:tg };
+  walk.tree = net.tree(s.p, walkSeconds(leg, s.p.z - T.height(s.x, s.y)) * OFF_PATH, walk.avoid ? STEPS : 0);
   walkVersion++;
   hoverCache.clear();
-  if (walk.iso) iso.color(walk.tree);
+  if (walk.iso) iso.color(walk.tree, 5 / walk.pace);
   if (walk.dest) computeRoute();
   renderWalkbar();
   renderCard();
+  if (!draggingStart) directory.render();
   placePins();
   needsRender = true;
 }
@@ -543,8 +662,15 @@ function walkTo(tg) {
   const s = snapTarget(tg);
   if (!s) return null;
   const q = net.query(walk.tree, s.p);
+  if (!Number.isFinite(q.time)) return null;
   const d = Math.hypot(s.x - s.p.x, s.y - s.p.y);
-  return { ...s, q, end: d, time: q.time + walkSeconds(d, T.height(s.x, s.y) - s.p.z) * OFF_PATH, dist: walk.start.leg + q.dist + d };
+  const same = Math.hypot(s.x - walk.start.x, s.y - walk.start.y) < .01;
+  const time = (q.time + walkSeconds(d, T.height(s.x, s.y) - s.p.z) * OFF_PATH) * 5 / walk.pace;
+  return { ...s, q, end: same ? 0 : d, time: same ? 0 : time, dist: same ? 0 : walk.start.leg + q.dist + d };
+}
+function cachedWalk(sel) {
+  if (!hoverCache.has(sel.id)) hoverCache.set(sel.id, walkTo(targetOf(sel)));
+  return hoverCache.get(sel.id);
 }
 function hoverWalk(hit) {
   if (hit.rec) {
@@ -573,7 +699,7 @@ function drawRoute() {
     routeGroup = null;
   }
   const r = walk.route;
-  if (r && r.pts.length >= 2) {
+  if (r && r.dist > .1 && r.pts.length >= 2) {
     const w = (routeWidth = routeWidthFor(controls.dist));
     routeGroup = new THREE.Group();
     const add = (pts, width, color, opacity, depthTest, order) => {
@@ -585,7 +711,7 @@ function drawRoute() {
     };
     add(r.pts, w * 1.75, '#ffffff', 0.95, true, 46);
     add(r.pts, w, '#2f7bff', 1, true, 47);
-    add(r.pts, w, '#2f7bff', 0.3, false, 48); // faint where buildings or trees hide it
+    add(r.pts, w, '#2f7bff', 0.82, false, 48); // retain continuity under trees and roofs
     const legs = [[[walk.start.x, walk.start.y, T.height(walk.start.x, walk.start.y)], r.pts[0]], [r.pts[r.pts.length - 1], [r.end[0], r.end[1], T.height(r.end[0], r.end[1])]]];
     for (const leg of legs) if (Math.hypot(leg[1][0] - leg[0][0], leg[1][1] - leg[0][1]) > 2) add(leg, w * 0.75, '#a8c8ff', 0.95, true, 47);
     scene.add(routeGroup);
@@ -603,33 +729,46 @@ function placePin(el, x, y) {
   el.style.visibility = vis ? '' : 'hidden';
   if (vis) el.style.transform = `translate3d(${(((_pv.x + 1) / 2) * W).toFixed(1)}px,${(((1 - _pv.y) / 2) * H).toFixed(1)}px,0)`;
 }
+function profileMarker(point) {
+  profilePoint = point;
+  $('#profilePin').hidden = !point;
+  if (point) placePin($('#profilePin'), point[0], point[1]);
+}
 function placePins() {
   if (!camera) return;
+  if (profilePoint) placePin($('#profilePin'), profilePoint[0], profilePoint[1]);
   if (walk.start) placePin($('#pinStart'), walk.start.x, walk.start.y);
   if (walk.route) placePin($('#pinEnd'), walk.route.end[0], walk.route.end[1]);
 }
 function walkBlock() {
   const r = walk.route;
-  if (!r) return '';
   const s = S();
+  const buttons = `<div class="wk-actions">
+    ${r ? `<button class="btn small primary wk-fit" type="button">${s.viewAll}</button>` : ''}
+    <button class="btn small wk-here" type="button">${s.walkFromHere}</button>
+    <button class="btn small wk-options" type="button" title="${s.options}" aria-label="${s.options}">···</button>
+  </div>`;
+  if (!r) return `<div class="walk-block"><p>${s.noRoute}</p>${buttons}</div>`;
   const notes = [];
   if (r.flags & STEPS) notes.push(s.walkSteps);
   if (r.flags & INDOOR) notes.push(s.walkIndoor);
-  const climb = r.up >= 2 || r.down >= 2 ? ` · ↑${Math.round(r.up)} m ↓${Math.round(r.down)} m` : '';
+  if (walk.avoid) notes.push(s.stairFree);
+  const climb = `↑ ${Math.round(r.up)} m &nbsp; ↓ ${Math.round(r.down)} m`;
+  const off = r.dist > 0 ? r.endLeg + walk.start.leg : 0;
   return `<div class="walk-block">
-    <div class="wk-main"><span class="wk-ico" aria-hidden="true">🚶</span><b>${esc(fmtDur(r.time))}</b><span class="wk-dist">${esc(fmtDist(r.dist))}</span></div>
-    <div class="wk-sub">${esc(fmt(s.walkFromName, { s: nameText(walk.start.name) }))}${climb}${notes.length ? ' · ' + esc(notes.join(' · ')) : ''}</div>
-    <button class="btn small wk-here" type="button">${esc(s.walkFromHere)}</button>
+    <div class="wk-main"><b>${esc(fmtDur(r.time))}</b><span class="wk-dist">${esc(fmtDist(r.dist))}</span><small>${climb}</small></div>
+    <div class="wk-sub">${esc(fmt(s.walkFromName, { s: nameText(walk.start.name) }))}${notes.length ? ' · ' + esc(notes.join(' · ')) : ''}</div>
+    <div class="profile"></div>
+    ${buttons}
+    ${off > 2 ? `<div class="wk-note">${fmt(s.connector, {d:fmtDist(off)})}</div>` : ''}
+    ${walk.avoid ? `<div class="wk-note">${s.estimate}</div>` : ''}
   </div>`;
 }
-// make the current destination the new start
 function walkFromHere() {
   const sel = state.sel;
-  if (!sel || !walk.dest) return;
-  const name = sel.kind === 'point' ? { key: 'walkPinned' } : recName(sel.kind === 'campus' ? recsOf(sel.info)[0] : sel.rec);
-  const dest = walk.dest;
+  if (!sel) return;
+  startAt(sel);
   select(null);
-  setStart(dest, name);
 }
 function renderWalkbar() {
   const s = S();
@@ -650,8 +789,12 @@ function renderWalkbar() {
   loc.title = s.walkLoc;
   loc.setAttribute('aria-label', s.walkLoc);
   $('#pinStart').title = s.walkDrag;
+  $('#pinStart').setAttribute('aria-label', s.walkDrag);
+  isoBtn.setAttribute('aria-label',s.walkIso);
+  $('#walkOptions').classList.toggle('custom', walk.avoid || walk.pace !== 5);
 }
 function walkMessage(text) {
+  if (narrow()) toast(text);
   const hint = $('#wbHint');
   hint.textContent = text;
   hint.classList.add('msg');
@@ -680,16 +823,37 @@ function locate() {
     controls.flyTo({ target: new THREE.Vector3(x, T.height(x, y) - DATUM, -y), dist: Math.min(controls.dist, 700) });
   }, () => walkMessage(S().walkLocErr), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
-function setupWalk() {
+let draggingStart = false;
+function resetStart() {
+  walk.pick = false;
   setStart({ x: data.walkStart.x, y: data.walkStart.y }, { en: data.walkStart.en, zh: data.walkStart.zh });
-  $('#wbPick').addEventListener('click', () => { walk.pick = !walk.pick; renderWalkbar(); });
-  $('#wbLoc').addEventListener('click', locate);
-  $('#wbIso').addEventListener('click', () => {
-    walk.iso = !walk.iso;
-    iso.mesh.visible = walk.iso;
-    if (walk.iso) iso.color(walk.tree);
-    renderWalkbar();
-    needsRender = true;
+}
+function showOptions(open) {
+  $('#preferences').hidden = !open;
+  $('#walkOptions').setAttribute('aria-expanded',String(open));
+  needsRender = true;
+}
+function setIso(on) {
+  walk.iso = on;
+  iso.mesh.visible = on;
+  if (on) iso.color(walk.tree, 5 / walk.pace);
+  renderWalkbar();
+  needsRender = true;
+}
+function setupWalk() {
+  resetStart();
+  $('#wbPick').onclick = () => { walk.pick = !walk.pick; renderWalkbar(); };
+  $('#wbLoc').onclick = () => { walk.pick = false; renderWalkbar(); locate(); };
+  $('#wbIso').onclick = () => setIso(!walk.iso);
+  $('#walkOptions').onclick = () => showOptions($('#preferences').hidden);
+  $('#resetStart').onclick = () => { resetStart(); showOptions(false); };
+  $('#pace').onchange = $('#avoid').onchange = () => {
+    walk.pace = parseFloat($('#pace').value);
+    walk.avoid = $('#avoid').checked;
+    setStart(walk.start.target, walk.start.name, walk.start.sel);
+  };
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest('#preferences, #walkOptions, .wk-options')) showOptions(false);
   });
   $('#wbLegendBar').style.background = `linear-gradient(90deg, ${ISO_RAMP.join(',')})`;
   // drag the start pin anywhere; dropping it on a building starts from that building
@@ -699,11 +863,14 @@ function setupWalk() {
     e.preventDefault();
     e.stopPropagation();
     pin.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, queued: false };
+    draggingStart = true;
+    drag = { x: e.clientX, y: e.clientY, queued: false, moved: false };
     pin.classList.add('dragging');
   });
   pin.addEventListener('pointermove', (e) => {
     if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
+    drag.moved = true;
     drag.x = e.clientX; drag.y = e.clientY;
     if (drag.queued) return;
     drag.queued = true;
@@ -716,11 +883,14 @@ function setupWalk() {
   });
   const end = (e) => {
     if (!drag) return;
-    const hit = pickAt(e.clientX, e.clientY);
+    const hit = drag.moved && pickAt(e.clientX, e.clientY);
     drag = null;
     pin.classList.remove('dragging');
-    if (hit && hit.rec) setStart({ outer: mainRec(hit.rec).outer }, recName(hit.rec));
+    draggingStart = false;
+    if (hit && e.type === 'pointerup') startAt(hit.rec ? buildingSelection(hit.rec) : {kind:'point',x:hit.point.x,y:-hit.point.z});
+    else directory.render();
   };
+  pin.onclick = e => { if (!e.detail) $('#wbPick').click(); };
   pin.addEventListener('pointerup', end);
   pin.addEventListener('pointercancel', end);
   pin.addEventListener('wheel', (e) => controls._wheel(e), { passive: false });
@@ -738,7 +908,11 @@ function ramp(stops, t) {
 const NEUTRAL = new THREE.Color('#d6d9de');
 function applyMode() {
   const m = state.mode;
-  if (m === 'real') B.recolor(null);
+  relief.active.value = m === 'relief';
+  $('#layers [data-layer="trees"]').disabled = relief.active.value;
+  $('#layers [data-layer="trees"]').checked = !relief.active.value && state.layers.trees;
+  applyLayers();
+  if (m === 'real' || m === 'relief') B.recolor(null);
   else {
     const catC = Object.fromEntries(Object.entries(data.categories).map(([k, v]) => [k, new THREE.Color(v.color)]));
     B.recolor((key, c) => {
@@ -764,7 +938,11 @@ function renderLegend() {
   const m = state.mode;
   if (m === 'real') { el.hidden = true; return; }
   el.hidden = false;
-  if (m === 'func') {
+  if (m === 'relief') {
+    el.innerHTML = `<div class="lg-title">${s.elevation} · ${s.contours}</div>
+      <div class="lg-ramp" style="background:linear-gradient(90deg,${reliefRamp.join(',')})"></div>
+      <div class="lg-ends"><span>${relief.lo} m</span><span>${relief.hi} m</span></div>`;
+  } else if (m === 'func') {
     el.innerHTML = `<div class="lg-title">${esc(s.legendFunc)}</div><div class="lg-items">${Object.values(data.categories)
       .map((c) => `<span class="lg-item"><i style="background:${c.color}"></i>${esc(c[state.lang])}</span>`).join('')}<span class="lg-item"><i style="background:#d6d9de"></i>${esc(s.neighbourhood)}</span></div>`;
   } else {
@@ -777,49 +955,6 @@ function renderLegend() {
   }
 }
 
-// ---------------------------------------------------------------- directory and search
-const CAT_ORDER = ['teach', 'library', 'student', 'health', 'res', 'sport', 'heritage', 'ops', 'partner'];
-function renderDirectory() {
-  const q = $('#search').value.trim().toLowerCase();
-  const list = $('#dirList');
-  const groups = new Map();
-  data.info.forEach((inf, i) => {
-    if (!inf.en || inf.en === 'Shelter') return;
-    const hay = `${inf.code} ${inf.en} ${inf.zh}`.toLowerCase();
-    if (q && !hay.includes(q)) return;
-    if (!groups.has(inf.cat)) groups.set(inf.cat, []);
-    groups.get(inf.cat).push(i);
-  });
-  let html = '';
-  let n = 0;
-  for (const cat of CAT_ORDER) {
-    const ids = groups.get(cat);
-    if (!ids) continue;
-    const c = data.categories[cat];
-    ids.sort((a, b) => (data.info[a].code || 'zz').localeCompare(data.info[b].code || 'zz') || data.info[a].en.localeCompare(data.info[b].en));
-    html += `<li class="dir-group"><h3><i style="background:${c.color}"></i>${esc(c[state.lang])}</h3><ul>`;
-    for (const i of ids) {
-      const inf = data.info[i];
-      n++;
-      html += `<li><button type="button" class="dir-item${state.sel && state.sel.kind === 'campus' && state.sel.info === i ? ' active' : ''}" data-i="${i}">
-        <span class="code" style="--c:${c.color}">${esc(inf.code || '·')}</span>
-        <span class="nm">${esc(infoName(inf))}</span>
-        ${inf.isNew ? `<em class="new">${esc(S().newBadge)}</em>` : inf.year ? `<span class="yr">${inf.year}</span>` : ''}
-      </button></li>`;
-    }
-    html += '</ul></li>';
-  }
-  list.innerHTML = html || `<li class="empty">${esc(t('noMatch', { q: $('#search').value.trim() }))}</li>`;
-  $('#dirCount').textContent = String(n);
-  $$('.dir-item', list).forEach((el) => el.addEventListener('click', () => {
-    select({ kind: 'campus', info: +el.dataset.i }, true);
-    if (narrow()) {
-      document.body.classList.remove('dir-open');
-      document.activeElement?.blur();
-    }
-  }));
-}
-
 // ---------------------------------------------------------------- sun, date and timeline
 function updateSun() {
   const ms = simMs();
@@ -829,10 +964,19 @@ function updateSun() {
   lamps.setNight(sky.night);
   const dayStart = torontoToUTC(state.day.y, state.day.m, state.day.d, 0);
   const st = sunTimes(new Date(ms), LAT, LON, dayStart);
-  const toMin = (x) => (x == null ? null : Math.round((x - dayStart) / 60000));
+  const toMin = (x) => {
+    if (x == null) return null;
+    const p = torontoParts(x + 30000);
+    return p.h * 60 + p.mi;
+  };
   const rise = toMin(st.rise), set = toMin(st.set);
   $('#sunInfo').textContent = rise != null && set != null ? `${t('sunrise', { t: hhmm(rise) })} · ${t('sunset', { t: hhmm(set) })}` : '';
   $('#timeVal').textContent = hhmm(state.minutes);
+  $('#timeRange').setAttribute('aria-valuetext',hhmm(state.minutes));
+  const track = $('.sun-track');
+  track.style.setProperty('--rise', rise / 14.4 + '%');
+  track.style.setProperty('--set', set / 14.4 + '%');
+  $('#duskBtn').dataset.time = set;
   $('#timeRange').value = String(state.minutes);
   $('#dateInput').value = `${state.day.y}-${String(state.day.m + 1).padStart(2, '0')}-${String(state.day.d).padStart(2, '0')}`;
   $('#liveBtn').classList.toggle('on', state.live);
@@ -868,12 +1012,16 @@ function setYear(y, animate) {
   state.timeline = y < 2026;
   B.uniforms.uYear.value = y;
   B.uniforms.uTimeline.value = state.timeline ? 1 : 0;
+  if (outline) outline.visible = state.sel.kind === 'ctx' ? state.layers.context : !(data.info[state.sel.info].year > y);
+  if (state.sel?.kind === 'campus' && $('#historic')) $('#historic').hidden = !(data.info[state.sel.info].year > y);
   const yi = Math.round(y);
+  $('#yearRange').style.setProperty('--progress', (y - 1962) * 100 / 64 + '%');
   $('#yearVal').textContent = String(yi);
   if (!animate) $('#yearRange').value = String(yi);
   const opened = data.info.filter((inf) => inf.year === yi && inf.en);
   const names = [...new Set(opened.map((inf) => infoName(inf)))];
   $('#yearList').textContent = state.timeline || yi === 2026 ? (names.length ? `${t('openedIn', { y: yi })} ${names.join(' · ')}` : t('nothingNew')) : '';
+  $('#yearList').title = $('#yearList').textContent;
   needsRender = true;
 }
 let playStart = 0;
@@ -890,6 +1038,10 @@ function togglePlay() {
 
 // ---------------------------------------------------------------- tour of the newest buildings
 function startTour() {
+  if (state.playing) togglePlay();
+  setYear(2026);
+  walk.pick = false;
+  renderWalkbar();
   const ids = data.info.map((inf, i) => [inf, i]).filter(([inf]) => inf.isNew).sort((a, b) => a[0].year - b[0].year).map(([, i]) => i);
   state.tour = { ids, k: 0 };
   document.body.classList.add('touring');
@@ -903,11 +1055,11 @@ function showTourStop() {
   const v = viewFor(data.info[i]);
   v.yaw = -0.62 + tr.k * 0.55;
   v.pitch = 0.52;
-  controls.flyTo(v);
+  controls.flyTo(frameSubject(v, camera, visibleBox()));
   $('#tourStep').textContent = t('tourOf', { i: tr.k + 1, n: tr.ids.length });
   $('#tourPrev').disabled = tr.k === 0;
   $('#tourNext').disabled = tr.k === tr.ids.length - 1;
-  if (narrow()) document.body.classList.remove('dir-open');
+  if (narrow()) expandDirectory(false);
 }
 function stopTour(reset) {
   if (!state.tour) return;
@@ -941,20 +1093,124 @@ function renderWeather() {
 }
 
 // ---------------------------------------------------------------- interface wiring
+function toast(text) {
+  const el = $('#toast');
+  el.hidden = false;
+  el.textContent = text;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.hidden = true; }, 3800);
+}
+function expandDirectory(open) {
+  document.body.classList.toggle('dir-open', narrow() && open);
+  document.body.classList.toggle('dir-closed', !narrow() && !open);
+  $('#dirToggle').setAttribute('aria-expanded', String(open));
+  if (open && narrow()) setDock('');
+  needsRender = true;
+}
+function setDock(tab) {
+  document.body.dataset.dock = tab;
+  $$('.dock-tabs button').forEach(b => b.setAttribute('aria-expanded',String(tab === b.dataset.tab)));
+  needsRender = true;
+}
+function focusMap(on) {
+  document.body.classList.toggle('focus-map', on);
+  if (on) { stopTour(false); showOptions(false); walk.pick = false; renderWalkbar(); }
+  const btn = $('#focusBtn');
+  btn.setAttribute('aria-pressed',String(on));
+  btn.title = t(on ? 'exitFocus' : 'focus');
+  btn.setAttribute('aria-label',btn.title);
+  needsRender = true;
+}
+function restoreLink() {
+  const hash = location.hash;
+  const link = readLink(hash, places, data.bounds, B);
+  if (link.mode) {
+    if (state.playing) togglePlay();
+    stopTour(false);
+    state.lang = link.zh ? 'zh' : 'en';
+    if (link.year >= 1962 && link.year <= 2026) setYear(link.year);
+    if ($$('#modes button').some(b => b.dataset.mode === link.mode)) state.mode = link.mode;
+    if (link.layers) $$('#layers input').forEach((inp,i) => {
+      inp.checked = state.layers[inp.dataset.layer] = link.layers[i] === '1';
+    });
+    applyMode();
+    if (link.date) {
+      const [y,m,d] = link.date.split('-').map(Number);
+      state.day = { y, m:m-1, d };
+      state.minutes = link.minutes;
+      state.live = false;
+    } else { state.live = true; syncNow(); }
+    updateSeason();
+    walk.avoid = $('#avoid').checked = link.avoid;
+    walk.pace = [3.5,5,6].includes(link.pace) ? link.pace : 5;
+    $('#pace').value = walk.pace + ' km/h';
+    if (link.start) startAt(link.start); else resetStart();
+    setIso(link.iso);
+    applyLang();
+  }
+  select(link.dest || null, !link.view);
+  if (link.mode) history.replaceState(null, '', hash);
+  if (link.view) {
+    const [x,y,z,dist,yaw,pitch] = link.view;
+    controls.flyTo({ target:new THREE.Vector3(x,y,z),dist,yaw,pitch }, 1.2);
+  }
+}
+
 function setupUI() {
   $('#langBtn').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'zh' : 'en'; applyLang(); });
-  $('#search').addEventListener('input', renderDirectory);
-  $('#search').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { const first = $('.dir-item'); if (first) first.click(); }
-    if (e.key === 'Escape') { e.target.value = ''; renderDirectory(); e.target.blur(); }
-  });
-  $('#dirToggle').addEventListener('click', () => {
-    // phones start with the list folded away; larger screens start with it open
-    document.body.classList.toggle(narrow() ? 'dir-open' : 'dir-closed');
+  expandDirectory(!narrow());
+  $('#dirToggle').onclick = () => expandDirectory($('#dirToggle').getAttribute('aria-expanded') !== 'true');
+  canvas.addEventListener('pointerdown', () => { if (narrow()) expandDirectory(false); });
+  matchMedia('(max-width: 1000px), (max-height: 580px)').onchange = () => {
+    setDock('');
+    expandDirectory(!narrow() && !(innerWidth < 1160 && state.sel));
+  };
+  $('#focusBtn').onclick = () => focusMap(!document.body.classList.contains('focus-map'));
+  $('#miniBtn').onclick = () => {
+    const hidden = $('#inset').hidden = !$('#inset').hidden;
+    $('#miniBtn').setAttribute('aria-pressed',String(!hidden));
     needsRender = true;
+  };
+  $$('[data-preset]').forEach(b => b.onclick = () => preset(b.dataset.preset));
+  $('#shareBtn').onclick = () => {
+    $('#shareURL').value = shareLink(state, controls, $('#dateInput').value);
+    $('#shareNote').textContent = t(walk.start.name.key === 'walkMyLoc' ? 'privateView' : 'shareText');
+    $('#shareDialog').showModal();
+    $('#shareURL').select();
+  };
+  $('#copyBtn').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('#shareURL').value);
+      $('#shareDialog').close();
+      toast(t('copied'));
+    } catch { $('#shareURL').select(); $('#shareNote').textContent = t('copyManually'); }
+  };
+  $('#shareClose').onclick = () => $('#shareDialog').close();
+  $('#season').onchange = e => {
+    if (!e.target.value) return;
+    const [m,d] = e.target.value.split('-').map(Number);
+    state.day = { y:state.day.y, m:m-1, d };
+    state.live = false;
+    state.minutes = 14 * 60;
+    updateSeason();
+    updateSun();
+    e.target.value = '';
+  };
+  $('#noonBtn').dataset.time = 720;
+  $('#nightBtn').dataset.time = 1320;
+  $$('.sun-jump').forEach(b => b.onclick = () => {
+    state.live = false;
+    state.minutes = Number(b.dataset.time);
+    updateSun();
   });
-  $('#search').addEventListener('focus', () => document.body.classList.add('dir-open'));
-  canvas.addEventListener('pointerdown', () => { if (narrow()) document.body.classList.remove('dir-open'); });
+  const counts = new Map();
+  for (const {year} of data.info) if (year >= 1962) counts.set(year, (counts.get(year) || 0) + 1);
+  for (const [year,count] of counts) {
+    const tick = document.createElement('i');
+    tick.style.left = (year - 1962) * 100 / 64 + '%';
+    tick.style.height = Math.min(18, 3 + 3 * count) + 'px';
+    $('#eraTicks').append(tick);
+  }
   // panels sit above the dock, whatever height it wraps to
   new ResizeObserver(() => document.documentElement.style.setProperty('--dock-h', `${$('#dock').offsetHeight}px`)).observe($('#dock'));
   $('#tourBtn').addEventListener('click', startTour);
@@ -974,7 +1230,7 @@ function setupUI() {
   $('#timeRange').addEventListener('input', (e) => { state.live = false; state.minutes = +e.target.value; updateSun(); });
   $('#dateInput').addEventListener('change', (e) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.target.value);
-    if (!m) return;
+    if (!m || !e.target.validity.valid) { updateSun(); return; }
     state.live = false;
     state.day = { y: +m[1], m: +m[2] - 1, d: +m[3] };
     updateSun();
@@ -989,24 +1245,33 @@ function setupUI() {
   $('#about').addEventListener('click', (e) => { if (e.target.id === 'about') $('#about').close(); });
   $$('.dock-tabs button').forEach((b) => b.addEventListener('click', () => {
     const open = document.body.dataset.dock === b.dataset.tab;
-    document.body.dataset.dock = open ? '' : b.dataset.tab;
+    expandDirectory(false);
+    setDock(open ? '' : b.dataset.tab);
   }));
   addEventListener('keydown', (e) => {
-    if (e.target.closest('input, textarea, select')) return;
-    if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
+    if ($('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('#search')) return;
+    if (e.key !== 'Escape' && e.target.closest('input, textarea, select')) return;
+    if (e.key.toLowerCase() === 'f') { focusMap(!document.body.classList.contains('focus-map')); return; }
+    if (e.key === '/') { e.preventDefault(); focusMap(false); $('#search').focus(); }
     if (e.key === 'Escape') {
+      if (document.body.classList.contains('focus-map')) { focusMap(false); return; }
+      if (!$('#preferences').hidden) { showOptions(false); return; }
+      if (document.body.dataset.dock) { setDock(''); return; }
+      if (document.body.classList.contains('dir-open')) { expandDirectory(false); return; }
       if (state.walk.pick) { state.walk.pick = false; renderWalkbar(); } else if (state.tour) stopTour(true); else select(null);
     }
   });
+  setDock('');
   $('#hint').textContent = touch ? t('hintTouch') : t('hint');
-  setTimeout(() => $('#hint').classList.add('fade'), 9000);
+  setTimeout(() => $('#hint').classList.add('fade'), 6500);
   applyMode();
   setYear(2026);
-  renderDirectory();
+  directory.render();
 }
 function applyLayers() {
   const L = state.layers;
-  trees.group.visible = L.trees;
+  trees.group.visible = L.trees && !relief.active.value;
+  if (outline && state.sel.kind === 'ctx') outline.visible = L.context;
   $('#labels').hidden = !L.labels;
   B.uniforms.uHideCtx.value = L.context ? 0 : 1;
   sky.sun.castShadow = L.shadows;
@@ -1020,7 +1285,7 @@ function applyLang() {
   canvas.setAttribute('aria-label', s.canvasLabel);
   $$('[data-i18n]').forEach((el) => { el.textContent = s[el.dataset.i18n] ?? STR.en[el.dataset.i18n]; });
   $$('[data-i18n-title]').forEach((el) => { el.title = s[el.dataset.i18nTitle]; el.setAttribute('aria-label', s[el.dataset.i18nTitle]); });
-  $$('[data-i18n-ph]').forEach((el) => { el.placeholder = s[el.dataset.i18nPh]; });
+  $$('[data-i18n-ph]').forEach((el) => { el.placeholder = s[el.dataset.i18nPh]; el.setAttribute('aria-label', el.placeholder); });
   const lb = $('#langBtn');
   lb.textContent = s.langBtn;
   lb.lang = state.lang === 'zh' ? 'en' : 'zh-CN';
@@ -1036,7 +1301,7 @@ function applyLang() {
   renderWalkbar();
   if (walk.route) $('#pinEndTime').textContent = `🚶 ${fmtDur(walk.route.time)}`;
   labels.setLang(state.lang);
-  renderDirectory();
+  directory.render();
   renderCard();
   renderLegend();
   renderWeather();
@@ -1059,12 +1324,12 @@ function onResize() {
 let last = performance.now();
 const kinds = { building: true, area: true, road: true, water: true, poi: true };
 // panels the labels should not slide under
-const BLOCKERS = ['.brand', '.top-right', '#dir', '#card', '#dock', '.mapctl', '#legend', '#tourBar'];
+const BLOCKERS = ['.brand', '.top-right', '#dir', '#card', '#dock', '.mapctl', '#legend', '#tourBar', '#walkbar', '#preferences', '#presets', '#inset', '#pinStart', '.pe-bubble'];
 function blockers() {
   const out = [];
   for (const sel of BLOCKERS) {
     const el = $(sel);
-    if (!el || el.hidden || !el.offsetParent) continue;
+    if (!el || el.hidden) continue;
     const r = el.getBoundingClientRect();
     if (r.width && r.height) out.push([r.left, r.top, r.right, r.bottom]);
   }
@@ -1107,12 +1372,13 @@ function frame(now) {
     trees.updateLOD(camera.position);
     scene.fog.near = controls.dist * 1.6 + 2500;
     scene.fog.far = controls.dist * 5 + 9000;
-    if (state.layers.labels) labels.update(camera, controls.dist, W, H, kinds, blockers());
+    drawOverview(controls,state);
     $('#compass').style.transform = `rotate(${-controls.yaw}rad)`;
     // keep the route a readable width at any zoom
-    if (walk.route && Math.abs(Math.log(routeWidthFor(controls.dist) / routeWidth)) > 0.3) drawRoute();
+    if (walk.route?.dist > .1 && Math.abs(Math.log(routeWidthFor(controls.dist) / routeWidth)) > 0.3) drawRoute();
     if (walk.iso) iso.setWidth(controls.dist);
     placePins();
+    if (state.layers.labels && !document.body.classList.contains('focus-map')) labels.update(camera, controls.dist, W, H, kinds, blockers());
     // the button names the view it switches to
     const tiltTo = controls.pitch > 1.3 ? '3D' : '2D';
     if (tiltBtn.textContent !== tiltTo) tiltBtn.textContent = tiltTo;
@@ -1124,6 +1390,7 @@ function frame(now) {
 
 main().catch((err) => {
   console.error(err);
+  loadEl.classList.remove('done');
   loadEl.classList.add('error');
   $('#loadMsg').textContent = t('loadError', { m: err.message });
 });
