@@ -1,17 +1,18 @@
 // UTSC digital twin: loads the processed campus data, builds the scene and wires up the interface.
 import * as THREE from 'three';
-import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=2c6a2237b5';
-import { TwinControls } from './controls.js?v=2c6a2237b5';
-import { SkySystem, sunPosition, sunTimes } from './sky.js?v=2c6a2237b5';
-import { LabelLayer } from './labels.js?v=2c6a2237b5';
-import { STR, fmt } from './i18n.js?v=2c6a2237b5';
-import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=2c6a2237b5';
-import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=2c6a2237b5';
-import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=2c6a2237b5';
-import { catalogue, createDirectory } from './directory.js?v=2c6a2237b5';
-import { bindProfile } from './profile.js?v=2c6a2237b5';
-import { readLink, shareLink } from './share.js?v=2c6a2237b5';
-import { campusGuides } from './guides.js?v=2c6a2237b5';
+import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=88fcda9588';
+import { TwinControls } from './controls.js?v=88fcda9588';
+import { SkySystem, sunPosition, sunTimes } from './sky.js?v=88fcda9588';
+import { LabelLayer } from './labels.js?v=88fcda9588';
+import { STR, fmt } from './i18n.js?v=88fcda9588';
+import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=88fcda9588';
+import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=88fcda9588';
+import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=88fcda9588';
+import { catalogue, createDirectory } from './directory.js?v=88fcda9588';
+import { bindProfile } from './profile.js?v=88fcda9588';
+import { readLink, shareLink } from './share.js?v=88fcda9588';
+import { campusGuides } from './guides.js?v=88fcda9588';
+import { liveCampus } from './live.js?v=88fcda9588';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -102,7 +103,7 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeou
 
 // ---------------------------------------------------------------- main
 let data, T, B, trees, roads, water, lamps, outline, controls, sky, labels, renderer, scene, camera, terrainMat, groundTex;
-let relief, drawOverview, directory, places, profilePoint, guides;
+let relief, drawOverview, directory, places, profilePoint, guides, live;
 let net, iso, routeGroup = null, routeWidth = 0;
 let needsRender = true;
 const canvas = $('#scene');
@@ -181,7 +182,7 @@ async function main() {
   setupWalk();
   setupUI();
   let mapYear, selectionBeforeWalk;
-  guides = campusGuides({
+  const activities = {
     state, data, places, labels, scene, camera, terrain:T,
     walkTo:cachedWalk, duration:fmtDur, distance:fmtDist, origin:() => nameText(walk.start.name),
     choose, controls, net, buildings:B, trees, sky, targetOf, toast, nearby:nearGuide,
@@ -211,7 +212,9 @@ async function main() {
       showOptions(false);
       if (walk.pick) { walk.pick = false; renderWalkbar(); }
     },
-  });
+  };
+  guides = campusGuides(activities);
+  live = liveCampus({...activities,canvas});
   applyLang();
   updateSun();
   fetchWeather();
@@ -231,7 +234,8 @@ async function main() {
   setTimeout(() => loadEl.remove(), 900);
   if (location.hash.length > 1) restoreLink();
   addEventListener('hashchange', restoreLink);
-  guides.launch(params);
+  if (params.has('join')) live.invitation(params.get('join'));
+  else guides.launch(params);
 }
 
 function nearGuide(x,y) {
@@ -1176,6 +1180,7 @@ function focusMap(on) {
   needsRender = true;
 }
 function restoreLink() {
+  live?.leave();
   guides?.close();
   const hash = location.hash;
   const link = readLink(hash, places, data.bounds, B);
@@ -1306,7 +1311,7 @@ function setupUI() {
     setDock(open ? '' : b.dataset.tab);
   }));
   addEventListener('keydown', (e) => {
-    if (guides.active() || $('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('#search')) return;
+    if (live.active() || guides.active() || $('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('#search')) return;
     if (e.key !== 'Escape' && e.target.closest('input, textarea, select')) return;
     if (e.key.toLowerCase() === 'f') { focusMap(!document.body.classList.contains('focus-map')); return; }
     if (e.key === '/') { e.preventDefault(); focusMap(false); $('#search').focus(); }
@@ -1360,6 +1365,7 @@ function applyLang() {
   if (walk.route) $('#pinEndTime').textContent = `🚶 ${fmtDur(walk.route.time)}`;
   labels.setLang(state.lang);
   guides?.updateText();
+  live?.updateText();
   directory.render();
   renderCard();
   renderLegend();
@@ -1417,14 +1423,15 @@ function adaptResolution(now, moving) {
   }
 }
 function refreshLabels() {
-  if (!state.layers.labels || document.body.classList.contains('focus-map') || guides?.active()) return;
+  if (!state.layers.labels || document.body.classList.contains('focus-map') || guides?.active() || live?.active()) return;
   labels.update(camera, controls.dist, W, H, kinds, blockers());
 }
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  const outing = guides.active();
+  const online = live.active();
+  const outing = online || guides.active();
   let moved = outing ? false : controls.update(dt);
   if (state.playing) {
     const y = 1962 + ((now - playStart) / 16000) * 64;
@@ -1432,7 +1439,7 @@ function frame(now) {
     $('#yearRange').value = String(Math.round(state.year));
     moved = true;
   }
-  const actorChanged = guides.update(now, dt);
+  const actorChanged = online ? live.update(now,dt) : guides.update(now, dt);
   if (moved || needsRender || outing) {
     needsRender = false;
     kinds.poi = state.layers.pois;

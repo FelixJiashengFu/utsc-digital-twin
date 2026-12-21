@@ -1,4 +1,4 @@
-import { STR, fmt } from './i18n.js?v=2c6a2237b5';
+import { STR, fmt } from './i18n.js?v=88fcda9588';
 
 const categories = ['teach', 'library', 'student', 'health', 'res', 'sport', 'heritage', 'ops', 'partner'];
 const fold = s => s.normalize('NFKD').toLowerCase().replace(/[\p{M}'’]/gu, '').trim();

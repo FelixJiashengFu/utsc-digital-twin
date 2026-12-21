@@ -1,7 +1,7 @@
 // One rig per person. The map and the conversation stage take turns displaying it.
 import * as THREE from 'three';
 
-export const guideAsset = (id, type) => 'guides/' + id + '.' + type + '?v=2c6a2237b5';
+export const guideAsset = (id, type) => 'guides/' + id + '.' + type + '?v=88fcda9588';
 const actors = new Map();
 const up = new THREE.Vector3(0, 1, 0);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -37,7 +37,7 @@ function campusTee(tee) {
 }
 
 async function loadActor(id) {
-  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2c6a2237b5');
+  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=88fcda9588');
   const { scene: body, animations } = await new GLTFLoader().loadAsync(guideAsset(id, 'glb'));
   body.name = 'guide-' + id;
   const face = body.getObjectByName('Body');

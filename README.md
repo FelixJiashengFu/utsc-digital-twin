@@ -8,6 +8,32 @@ with local three.js assets. Campus geometry is a snapshot from **October 2026**.
 
 ![Autumn view of the campus with the bilingual directory, walking tools, overview and timeline](preview.png)
 
+## Walk together · 多人校园
+
+[**Join the public campus**](https://felixjiashengfu.github.io/utsc-digital-twin/?join=campus) ·
+[**进入公共校园**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&join=campus) ·
+[**Start a group**](https://felixjiashengfu.github.io/utsc-digital-twin/?join=new) ·
+[**新建小组**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&join=new)
+
+Select **Join live campus**, pick a nickname, avatar and outfit colour, then choose **Enter campus** to meet other
+visitors near the Student Centre. Walk with **WASD** or the phone joystick, drag to look
+around and wave or chat. Open **Here now** to move beside a friend, follow them or mute them.
+Choose **Walk to a building** to lead the way. Friends can select **Walk together** beside your name.
+
+Each room holds up to **20 visitors**. **Anyone with the group link can join.** Choose
+**Invite** inside the room to copy its link. Class year and major are optional and unverified.
+The room shares your profile, virtual position and messages. Joining needs no GPS or model key.
+
+点「多人校园」，选昵称、人物和衣服颜色，点「进入校园」在学生中心旁碰面。用 WASD 或手机摇杆走动，拖动转向。
+点在线人数可选「去找对方」「一起走」或「静音」。一人点「去教学楼」选目的地，其他人点「一起走」跟上。
+每间最多 **20 人**。进组后点「邀请朋友」
+复制房间链接，**拿到链接的人都能加入**。毕业年份和专业选填，身份未经核验。房间内可见你的资料、
+虚拟位置和发言，加入无需定位或模型密钥。
+
+![Visitors walking together by the Student Centre · 学生中心旁的多人校园](docs/live-campus.png)
+
+[Controls, privacy and hosting · 操作、隐私与部署](docs/live.md)
+
 ## Meet the guides · 校园数字人
 
 [**Walk to IC with Mei**](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=mei&walk=IC) ·
@@ -125,6 +151,9 @@ tools/check.mjs      graph, routing, catalogue, link and elevation checks withou
 tools/qa-explore.mjs browser checks for search, saved places, terrain, routing, sharing and small screens
 tools/qa-guides.mjs   guide, model settings, privacy and mobile checks using simulated API responses
 tools/qa-walks.mjs    browser checks for motion, meetings, AI turns, escort controls and mobile layouts
+tools/qa-live.mjs     two browser sessions in a fresh live room, with keyboard and touch controls
+tools/qa-live-walk.mjs  group invitation, duplicate name and paired walk towards IC
+tools/check-live-protocol.mjs  offline validation of profiles, movement, chat and room limits
 tools/check-roam.mjs  simulated encounters, spacing, departures and handoff after a guided walk
 tools/check-escort.mjs outdoor routing and clearance checks
 tools/check-voices.mjs checks for opt-in local voices in meetings
@@ -137,6 +166,9 @@ src/vendor/          three.js r170 (MIT), served from the site itself so no CDN 
 src/guides/          locally served rigs, portraits, campus backdrops and character licences
 src/guide*.js        actors, roaming, conversations, camera follow, bilingual UI and text model adapters
 src/escort-path.js   outdoor routes and distance-based movement along mapped paths
+src/live*.js         live room client, translated labels and shared room protocol
+src/visitor-*.js     player rigs, camera, movement and following
+live/                WebSocket service with one Cloudflare Durable Object per room
 dist/                the published site; .github/workflows/pages.yml deploys it on every push to main
 ```
 
@@ -157,6 +189,9 @@ In a second terminal, run `npm run qa`, `npm run qa:explore`, `npm run qa:guides
 Screenshots go to `qa/`. The walk tests use simulated model replies and need no key.
 To test the published walks, run
 `npm run qa:walks -- https://felixjiashengfu.github.io/utsc-digital-twin/`.
+For multiplayer, `npm run qa:live` opens two clients in a new room and uses the configured
+WebSocket service, including when the map runs on localhost. See [live setup](docs/live.md)
+for the separate Worker checks.
 To exercise a local Ollama relay, use `node tools/qa-guides.mjs http://127.0.0.1:PORT/ --live-ollama`
 with the port printed at startup.
 Run `node tools/preview.mjs` to refresh the map and route images in this README.

@@ -1,9 +1,9 @@
-import { guides, guideContext, findPlaces, placeLabel } from './guidebook.js?v=2c6a2237b5';
-import { actorFor, guideAsset, mapActors, portraitStage } from './guide-actors.js?v=2c6a2237b5';
-import { defaultConnection, modelError, modelSettings } from './guide-settings.js?v=2c6a2237b5';
-import { askModel } from './guide-api.js?v=2c6a2237b5';
-import { words } from './guide-copy.js?v=2c6a2237b5';
-import { createOutings } from './guide-outing.js?v=2c6a2237b5';
+import { guides, guideContext, findPlaces, placeLabel } from './guidebook.js?v=88fcda9588';
+import { actorFor, guideAsset, mapActors, portraitStage } from './guide-actors.js?v=88fcda9588';
+import { defaultConnection, modelError, modelSettings } from './guide-settings.js?v=88fcda9588';
+import { askModel } from './guide-api.js?v=88fcda9588';
+import { words } from './guide-copy.js?v=88fcda9588';
+import { createOutings } from './guide-outing.js?v=88fcda9588';
 
 const $ = selector => document.querySelector(selector);
 function element(tag, cls, text) {

@@ -1,7 +1,7 @@
 // Roaming uses campus metres and simulated seconds. Only the explicit group
 // view stages an encounter; ordinary visits always follow outdoor network edges.
-import { INDOOR, TUNNEL, ROAD, STEPS } from './routing.js?v=2c6a2237b5';
-import { sampleWalk } from './escort-path.js?v=2c6a2237b5';
+import { INDOOR, TUNNEL, ROAD, STEPS } from './routing.js?v=88fcda9588';
+import { sampleWalk } from './escort-path.js?v=88fcda9588';
 
 // Outdoor junctions at SL, Highland Hall, the library, Sakura Grove, SW,
 // Arts & Administration, SY, the north link, IC and EV.

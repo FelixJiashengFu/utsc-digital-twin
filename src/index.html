@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1726'/%3E%3Cpath d='M12 44 L24 30 L34 38 L46 22 L52 28 L52 48 L12 48Z' fill='%236cb6ff'/%3E%3Crect x='18' y='18' width='10' height='14' fill='%23f2c14e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="guides.css">
+<link rel="stylesheet" href="live.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script type="module" src="app.js"></script>
 </head>
@@ -53,6 +54,11 @@
     </button>
     <button id="meetMap" type="button" data-guide="meet"></button>
     </div>
+    <button type="button" id="joinCampus" aria-controls="liveJoin" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1"/></svg>
+      <span data-live="launch"></span>
+      <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+    </button>
   </div>
   <div class="seg scopes">
     <button type="button" data-scope="buildings" data-i18n="buildings"></button>
@@ -336,6 +342,93 @@
       <div><input type="text" id="outingTopic" maxlength="200" required autocomplete="off" data-guide-title="topic">
         <button type="submit" id="outingGenerate" data-guide="generate"></button></div>
     </form>
+  </div>
+</section>
+<dialog id="liveJoin" aria-labelledby="liveTitle">
+  <section class="live-model">
+    <canvas id="livePreview" aria-hidden="true"></canvas>
+    <div id="liveStyle"><div id="liveFaces" role="group"></div><div id="liveColors" role="group"></div></div>
+  </section>
+  <form id="liveProfile" autocomplete="off">
+    <button type="button" id="liveCancel" data-live-title="close">×</button>
+    <h2 id="liveTitle" data-live="launch"></h2>
+    <p data-live="intro"></p>
+    <label><span data-live="name"></span>
+      <input id="liveName" type="text" maxlength="20" required autofocus data-live-ph="nickname">
+    </label>
+    <div class="live-fields">
+      <label><span data-live="year"></span><input id="liveYear" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="2026"></label>
+      <label><span data-live="major"></span><input id="liveMajor" type="text" maxlength="40" data-live-ph="majorHint"></label>
+    </div>
+    <label><span data-live="room"></span>
+      <select id="liveRoom">
+        <option value="campus" data-live="lobby"></option>
+        <option value="new" data-live="create"></option>
+        <option value="invite" hidden data-live="invited"></option>
+      </select>
+    </label>
+    <p id="liveDisclosure"></p>
+    <div id="liveError" role="alert" hidden></div>
+    <button id="liveEnter" type="submit" data-live="enter"></button>
+  </form>
+</dialog>
+<section id="liveHUD" hidden tabindex="-1">
+  <div id="liveTags" aria-hidden="true"></div>
+  <div class="live-top">
+    <button type="button" id="liveRosterBtn" aria-controls="liveRoster" aria-expanded="false">
+      <i></i><span id="liveRoomLabel"></span><b id="liveCount"></b>
+      <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <button type="button" id="liveInvite" data-live-title="invite">
+      <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 1 0 7 7l2-2"/></svg>
+      <span data-live="invite"></span>
+    </button>
+    <button type="button" id="liveDestBtn" data-live-title="walk" aria-controls="livePlan" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span data-live="walk"></span>
+    </button>
+    <button type="button" id="liveView" data-live-title="view">
+      <svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3Z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span></span>
+    </button>
+    <button type="button" id="liveExit" data-live-title="leave">
+      <svg viewBox="0 0 24 24"><path d="M9 4H4v16h5m1-8h11m-5-5 5 5-5 5"/></svg>
+      <span data-live="leave"></span>
+    </button>
+  </div>
+  <div id="liveCopy" hidden><b data-live="inviteNote"></b><input id="liveLink" readonly data-live-title="invite"><button type="button" data-live-title="close">×</button></div>
+  <form id="livePlan" hidden>
+    <div class="live-bar"><b data-live="walk"></b><button type="button" data-live-title="close">×</button></div>
+    <p data-live="walkHint"></p>
+    <div><select id="liveDest" required data-live-title="choose"></select><button id="liveGo" type="submit" data-live="go"></button></div>
+  </form>
+  <aside id="liveRoster" hidden>
+    <div class="live-bar"><b data-live="online"></b><button type="button" id="liveRosterClose" data-live-title="close">×</button></div>
+    <div id="liveList"></div>
+    <small data-live="unverified"></small>
+  </aside>
+  <aside id="liveChat">
+    <div class="live-bar"><b data-live="chat"></b><button id="liveChatClose" type="button" data-live-title="minimize">−</button></div>
+    <div id="liveMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <form id="liveComposer" autocomplete="off">
+      <input id="liveInput" type="text" data-live-ph="say" data-live-title="say" maxlength="240" required>
+      <button id="liveSend" type="submit" data-live-title="send"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+    </form>
+  </aside>
+  <div id="liveStick" aria-hidden="true"><i></i></div>
+  <div id="liveInfo">
+    <div id="liveToast" hidden role="status"></div>
+    <button id="liveFollowing" type="button" hidden></button>
+    <button id="liveTrip" type="button" hidden></button>
+    <div id="liveHints"></div>
+  </div>
+  <div class="live-actions">
+    <button type="button" id="liveWave" data-live-title="wave">
+      <svg viewBox="0 0 24 24"><path d="m7 13-4-6a1.35 1.35 0 0 1 2-1.7L10 11 6 4a1.28 1.28 0 0 1 2.3-1.1L13 10l-2.5-6a1.25 1.25 0 1 1 2.3-1l3.5 8-1.1-4a1.25 1.25 0 1 1 2.4-.6l2.2 7A6.4 6.4 0 0 1 8 19l-4.5-4.8c-1.1-1.3.3-3 1.8-2.2L9 15M2 18l2 3M19 2l3 3"/></svg>
+      <span data-live="wave"></span>
+    </button>
+    <button type="button" id="liveChatBtn" aria-controls="liveChat" data-live-title="chat">
+      <svg viewBox="0 0 24 24"><path d="M3 5h18v13H9l-6 4ZM7 10h10M7 14h6"/></svg>
+      <span data-live="chat"></span><b id="liveUnread" hidden></b>
+    </button>
   </div>
 </section>
 </body>

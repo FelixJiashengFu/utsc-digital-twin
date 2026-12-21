@@ -38,6 +38,7 @@ for (const f of files) {
   if (f === 'index.html') {
     text = text.replace('href="styles.css"', `href="styles.css?v=${version}"`)
       .replace('href="guides.css"', `href="guides.css?v=${version}"`)
+      .replace('href="live.css"', `href="live.css?v=${version}"`)
       .replace('three.module.min.js', `three.module.min.js?v=${version}`)
       .replace('src="app.js"', `src="app.js?v=${version}"`);
   }
