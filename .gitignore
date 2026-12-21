@@ -1,5 +1,9 @@
 .DS_Store
 node_modules/
+# Local model credentials must stay out of source control and dist/.
+.env
+.env.*
+*.local.env
 # raw Overpass and HRDEM downloads; recreate with tools/fetch.mjs
 data/raw/
 # screenshots and report from tools/qa.mjs and tools/views.mjs

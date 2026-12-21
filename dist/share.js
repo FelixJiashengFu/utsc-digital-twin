@@ -26,7 +26,7 @@ export function readLink(hash, places, bounds, buildings) {
   const view = (p.get('view') || '').split(',').map(Number);
   const [x,y,z,d,a,r] = view;
   if (view.length === 6 && view.every(Number.isFinite) && inside(x,-z) && Math.abs(y) <= 500 &&
-      d >= 22 && d <= 5600 && Math.abs(a) <= Math.PI + .001 && r >= .09 && r <= 1.554) out.view = view;
+      d >= 4 && d <= 5600 && Math.abs(a) <= Math.PI + .001 && r >= .09 && r <= 1.554) out.view = view;
   const date = p.get('date');
   if (/^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date)) &&
       new Date(date).toISOString().startsWith(date) && /^\d{1,4}$/.test(p.get('time')) && +p.get('time') < 1440) {

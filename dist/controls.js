@@ -24,7 +24,7 @@ export class TwinControls {
     this.dist = 2000;
     this.yaw = 0;           // heading of the view, radians clockwise from north
     this.pitch = 0.8;       // elevation of the camera above the horizon at the target
-    this.minDist = 22;
+    this.minDist = 4; // approach a life-size guide on a footpath
     this.maxDist = 5600;
     this.minPitch = 0.09;
     this.maxPitch = 1.5533; // 89°

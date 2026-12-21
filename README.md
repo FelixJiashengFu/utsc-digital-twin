@@ -8,6 +8,31 @@ with local three.js assets. Campus geometry is a snapshot from **October 2026**.
 
 ![Autumn view of the campus with the bilingual directory, walking tools, overview and timeline](preview.png)
 
+## Meet the guides · 校园数字人
+
+[**Mei · Student Centre**](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=mei) ·
+[**Marcus · 环境科学与化学楼**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=marcus) ·
+[**Olivia · Highland Creek**](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=olivia)
+
+Select a portrait pin or **Meet the guides**. Ask for a building code, coffee or a walking time.
+Select a result to open the route. The location below each name takes you to the guide on a
+campus path. These three fictional guides wave, blink and gesture, with optional browser speech.
+The viewer only loads a full 3D model when you approach a guide or open a conversation.
+
+点「校园数字人」或地图头像，试试「图书馆在哪儿？」或「去 EV 要多久？」。默认使用校园地图回答，
+无需密钥。点「模型设置」可为每位向导单独接入模型，也可以共用一个接口。对话和设置在刷新后清除。
+
+**[Model setup and examples · 模型接入指南](docs/guides.md)** covers OpenAI-compatible services,
+Responses, Claude, Gemini, Ollama and custom JSON APIs. The public site has no embedded keys.
+Use the optional local relay for long-lived keys or services without browser access.
+For installed Ollama models, run `npm run serve:ollama` with Node 20+ or double-click
+`Start-Campus-Guides.cmd` on Windows. This uses the checked-in build without an npm install.
+
+<p align="center">
+  <img width="75%" alt="Marcus shows the route to EV in Chinese" src="docs/campus-guide.png">
+  <img width="21%" alt="Guide conversation on a phone" src="docs/guide-phone.png">
+</p>
+
 ## Try a walk · 试走一条路线
 
 1. Search for **ML** or **米勒**. From the UTSC bus loop, the model gives about **14 minutes** to
@@ -85,11 +110,15 @@ tools/qa.mjs         automated browser checks (headless Chrome): language defaul
                      picking, walking routes, timeline, phone layout; writes qa/report.json and screenshots
 tools/check.mjs      graph, routing, catalogue, link and elevation checks without a browser
 tools/qa-explore.mjs browser checks for search, saved places, terrain, routing, sharing and small screens
+tools/qa-guides.mjs   guide, model settings, privacy and mobile checks using simulated API responses
+tools/guide-relay.mjs optional same-origin, loopback-only local model gateway
 tools/preview.mjs    capture preview.png and the screenshots in docs/
 src/                 app.js, controls.js (camera), world.js (scene), atlas.js (relief and inset),
                      routing.js (graph), walk.js (overlays), profile.js, directory.js, share.js,
                      sky.js, labels.js, i18n.js
 src/vendor/          three.js r170 (MIT), served from the site itself so no CDN is needed
+src/guides/          locally served rigs, portraits, campus backdrops and character licences
+src/guide*.js        guidebook, actors, bilingual UI and text model adapters
 dist/                the published site; .github/workflows/pages.yml deploys it on every push to main
 ```
 
@@ -106,7 +135,9 @@ npm test
 npm run serve                         # http://localhost:8642/
 ```
 
-In a second terminal, run `npm run qa` and `npm run qa:explore`. Screenshots go to `qa/`.
+In a second terminal, run `npm run qa`, `npm run qa:explore` and `npm run qa:guides`. Screenshots go to `qa/`.
+To exercise a local Ollama relay, use `node tools/qa-guides.mjs http://127.0.0.1:PORT/ --live-ollama`
+with the port printed at startup.
 Run `node tools/preview.mjs` to refresh the images in this README.
 Commit the rebuilt `dist/` with changes to the viewer. The build gives the entire module graph a shared
 release hash so that an updated dependency cannot leave cached parent imports pointing to old code.
@@ -141,5 +172,9 @@ double-click to zoom in · two-finger twist to rotate · arrow keys pan, `+`/`-`
 - Building codes from the UTSC campus map (v18, 2024); the facts in `tools/curated.mjs` list their sources.
 - Live weather from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 - three.js © three.js authors, MIT licence (`src/vendor/THREE-LICENSE.txt`).
+- The three guides use the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
+  and motion capture via [Avatar Studio](https://github.com/memoriesrohit/avatar-studio/tree/2fd9ec82fbe1613d40ae38aadcca3f410725f740).
+  Both are MIT licensed. See [notices and source models](src/guides/LICENSE.txt).
+  The guide portraits are renders of those rigs. Their backgrounds are views of this campus model.
 
 Unofficial project, not affiliated with the University of Toronto.

@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0f1726">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1726'/%3E%3Cpath d='M12 44 L24 30 L34 38 L46 22 L52 28 L52 48 L12 48Z' fill='%236cb6ff'/%3E%3Crect x='18' y='18' width='10' height='14' fill='%23f2c14e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="guides.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script type="module" src="app.js"></script>
 </head>
@@ -45,6 +46,10 @@
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input id="search" type="search" autocomplete="off" spellcheck="false" data-i18n-ph="search" placeholder="Building or place">
       <kbd>/</kbd></label>
+    <button id="guideBtn" type="button" aria-haspopup="dialog" aria-controls="guideDialog">
+      <span id="guideFaces" aria-hidden="true"></span><span data-guide="launch"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-6 4V5a1 1 0 0 1 1-1Z"/><path d="M8 10h.1m3.9 0h.1m3.9 0h.1"/></svg>
+    </button>
   </div>
   <div class="seg scopes">
     <button type="button" data-scope="buildings" data-i18n="buildings"></button>
@@ -172,6 +177,91 @@
 <div class="tip" id="tip" hidden></div>
 
 <div id="toast" role="status" hidden></div>
+<dialog id="guideDialog" aria-labelledby="guideName guideRole">
+  <div class="guide-scene" aria-hidden="true"></div>
+  <section class="guide-stage">
+    <div class="guide-nav">
+      <button type="button" id="guideBack" autofocus><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span data-guide="back"></span></button>
+      <button type="button" id="guideLang" data-guide="lang"></button>
+    </div>
+    <img id="guidePoster" alt="">
+    <canvas id="guidePortrait" aria-hidden="true"></canvas>
+    <div class="guide-caption">
+      <h2 id="guideName"></h2>
+      <p id="guideRole"></p>
+      <button id="guideLocate" type="button" data-guide-title="locate">
+        <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        <span id="guideStop"></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+      <small role="status" id="guideLoad"></small>
+    </div>
+  </section>
+  <section class="guide-pane">
+    <div class="guide-chat">
+      <div class="guide-tools">
+        <div id="guidePeople" role="group"></div>
+        <button id="guideAudio" type="button" data-guide-title="audio" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="silent" d="m17 10 4 4m0-4-4 4"/></svg>
+        </button>
+        <button id="guideClear" type="button" data-guide-title="clear"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.5 7"/></svg></button>
+      </div>
+      <button id="guideSettingsBtn" type="button" aria-controls="guideSettings">
+        <span id="guideMode"></span><span data-guide="settings"></span>
+        <svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
+      </button>
+      <div id="guideLog" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <div id="guideNotice" role="status" hidden></div>
+      <form id="guideComposer" autocomplete="off">
+        <textarea id="guideInput" rows="1" maxlength="3000" required></textarea>
+        <button id="guideSend" type="submit" data-guide-title="send">
+          <svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+        </button>
+        <button id="guideCancel" type="button" data-guide-title="cancel" hidden>
+          <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/></svg>
+        </button>
+      </form>
+      <small id="guidePrivacy"></small>
+    </div>
+    <form id="guideSettings" autocomplete="off" hidden>
+      <div class="guide-tools">
+        <button id="guideReturn" type="button" data-guide-title="return"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+        <h3 data-guide="settings"></h3>
+        <span id="guideConfigName"></span>
+      </div>
+      <div class="guide-fields">
+        <label><span data-guide="protocol"></span>
+          <select id="guideProvider">
+            <option value="map" data-guide="offline"></option><option value="relay" data-guide="relay" hidden></option>
+            <option value="chat" data-guide="compatible"></option><option value="responses">OpenAI Responses</option>
+            <option value="anthropic">Anthropic Messages</option><option value="gemini">Gemini generateContent</option>
+            <option value="ollama">Ollama</option><option value="custom" data-guide="custom"></option>
+          </select>
+        </label>
+        <p id="guideExplanation"></p>
+        <fieldset id="guideConnection" hidden>
+          <label><span data-guide="url"></span><input type="url" id="guideUrl" required spellcheck="false" maxlength="2000" placeholder="https://…"></label>
+          <label><span data-guide="model"></span><input id="guideModel" spellcheck="false" maxlength="256"></label>
+          <label><span data-guide="token"></span><input id="guideToken" type="password" autocomplete="off" maxlength="4096" spellcheck="false"></label>
+          <div id="guideCustom" hidden>
+            <label><span data-guide="header"></span><input id="guideHeader" spellcheck="false" maxlength="128" placeholder="Authorization"></label>
+            <label><span data-guide="body"></span><textarea id="guideTemplate" spellcheck="false" rows="5" maxlength="8000"></textarea></label>
+            <p data-guide="variables"></p>
+            <label><span data-guide="path"></span><input id="guidePath" spellcheck="false" maxlength="256"></label>
+          </div>
+          <p data-guide="protection"></p>
+        </fieldset>
+        <label class="guide-apply"><input id="guideApplyAll" type="checkbox"><span data-guide="all"></span></label>
+        <p data-guide="session"></p>
+        <a class="guide-help" href="https://github.com/FelixJiashengFu/utsc-digital-twin/blob/main/docs/guides.md" target="_blank" rel="noopener noreferrer" data-guide="help"></a>
+      </div>
+      <p id="guideTestResult" role="status" hidden></p>
+      <div class="guide-actions">
+        <button type="button" id="guideTest" data-guide="test"></button>
+        <button type="submit" id="guideSave" data-guide="save"></button>
+      </div>
+    </form>
+  </section>
+</dialog>
 <dialog class="about panel" id="shareDialog" aria-labelledby="shareTitle">
   <div class="about-head"><h2 id="shareTitle" data-i18n="shareTitle"></h2><button class="icon-btn" id="shareClose" data-i18n-title="close">×</button></div>
   <p id="shareNote"></p>

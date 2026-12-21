@@ -8,9 +8,11 @@
     "process": "node tools/process.mjs",
     "build": "node tools/build.mjs",
     "serve": "node tools/serve.mjs",
-    "test": "node tools/check.mjs",
+    "serve:ollama": "node tools/serve.mjs 0 --ollama",
+    "test": "node tools/check.mjs && node tools/check-guides.mjs",
     "qa": "node tools/qa.mjs",
-    "qa:explore": "node tools/qa-explore.mjs"
+    "qa:explore": "node tools/qa-explore.mjs",
+    "qa:guides": "node tools/qa-guides.mjs"
   },
   "dependencies": {
     "geotiff": "2.1.3"

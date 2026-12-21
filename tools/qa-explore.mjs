@@ -2,6 +2,7 @@
 // Use isolated contexts, a synthetic campus position, and real DOM controls.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { browserOptions } from './browser.mjs';
 
@@ -43,7 +44,7 @@ async function search(p,q) {
 async function shot(p,name) {
   await p.mouse.move(0,0);
   await p.waitForTimeout(250);
-  await p.screenshot({path:decodeURIComponent(new URL(name+'.png',out).pathname)});
+  await p.screenshot({path:fileURLToPath(new URL(name+'.png',out))});
 }
 async function pinsVisible(p) {
   return p.evaluate(()=>{

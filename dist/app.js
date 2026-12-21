@@ -1,16 +1,17 @@
 // UTSC digital twin: loads the processed campus data, builds the scene and wires up the interface.
 import * as THREE from 'three';
-import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=6a3df23277';
-import { TwinControls } from './controls.js?v=6a3df23277';
-import { SkySystem, sunPosition, sunTimes } from './sky.js?v=6a3df23277';
-import { LabelLayer } from './labels.js?v=6a3df23277';
-import { STR, fmt } from './i18n.js?v=6a3df23277';
-import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=6a3df23277';
-import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=6a3df23277';
-import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=6a3df23277';
-import { catalogue, createDirectory } from './directory.js?v=6a3df23277';
-import { bindProfile } from './profile.js?v=6a3df23277';
-import { readLink, shareLink } from './share.js?v=6a3df23277';
+import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=6bff201466';
+import { TwinControls } from './controls.js?v=6bff201466';
+import { SkySystem, sunPosition, sunTimes } from './sky.js?v=6bff201466';
+import { LabelLayer } from './labels.js?v=6bff201466';
+import { STR, fmt } from './i18n.js?v=6bff201466';
+import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=6bff201466';
+import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=6bff201466';
+import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=6bff201466';
+import { catalogue, createDirectory } from './directory.js?v=6bff201466';
+import { bindProfile } from './profile.js?v=6bff201466';
+import { readLink, shareLink } from './share.js?v=6bff201466';
+import { campusGuides } from './guides.js?v=6bff201466';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -101,7 +102,7 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeou
 
 // ---------------------------------------------------------------- main
 let data, T, B, trees, roads, water, lamps, outline, controls, sky, labels, renderer, scene, camera, terrainMat, groundTex;
-let relief, drawOverview, directory, places, profilePoint;
+let relief, drawOverview, directory, places, profilePoint, guides;
 let net, iso, routeGroup = null, routeWidth = 0;
 let needsRender = true;
 const canvas = $('#scene');
@@ -179,6 +180,19 @@ async function main() {
   setupLabels();
   setupWalk();
   setupUI();
+  guides = campusGuides({
+    state, data, places, labels, scene, camera, terrain:T,
+    walkTo:cachedWalk, duration:fmtDur, distance:fmtDist, origin:() => nameText(walk.start.name),
+    choose, visit:visitGuide, redraw:() => { needsRender = true; },
+    changeLang:() => $('#langBtn').click(),
+    beforeOpen() {
+      stopTour(false);
+      if (state.playing) togglePlay();
+      hideTip();
+      showOptions(false);
+      if (walk.pick) { walk.pick = false; renderWalkbar(); }
+    },
+  });
   applyLang();
   updateSun();
   fetchWeather();
@@ -198,6 +212,18 @@ async function main() {
   setTimeout(() => loadEl.remove(), 900);
   if (location.hash.length > 1) restoreLink();
   addEventListener('hashchange', restoreLink);
+  guides.openById(params.get('guide'));
+}
+
+function visitGuide(guide) {
+  select(null);
+  if (state.timeline) setYear(2026);
+  if (narrow()) expandDirectory(false);
+  setDock('');
+  const [x,y] = guide.xy;
+  const target = new THREE.Vector3(x, T.worldY(x,-y) + 1.38, -y);
+  const visit = {target, dist:narrow() ? 7.6 : 5.6, yaw:-guide.yaw, pitch:.21};
+  controls.flyTo(frameSubject(visit,camera,visibleBox()));
 }
 
 function visibleBox() {
@@ -310,6 +336,7 @@ function setupControls() {
     }
     // any spot on the map: buildings open their card, open ground gets a route card; both show the walk there
     if (document.body.classList.contains('focus-map')) return;
+    if (guides?.tap(ray.ray, hit?.point)) return;
     if (hit && hit.rec) select(hit.rec.info >= 0 ? { kind: 'campus', info: hit.rec.info } : { kind: 'ctx', rec: hit.rec });
     else if (hit) select({ kind: 'point', x: hit.point.x, y: -hit.point.z });
     else select(null);
@@ -1130,6 +1157,7 @@ function focusMap(on) {
   needsRender = true;
 }
 function restoreLink() {
+  guides?.close();
   const hash = location.hash;
   const link = readLink(hash, places, data.bounds, B);
   if (link.mode) {
@@ -1305,12 +1333,14 @@ function applyLang() {
   $('#credits').textContent = s.credits;
   if (!data) return;
   $('#sources').innerHTML = data.sources.map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a></li>`).join('')
+    + '<li><a href="guides/LICENSE.txt" target="_blank" rel="noopener">Microsoft Rocketbox / Avatar Studio (MIT)</a></li>'
     + `<li>OpenStreetMap: ${esc(data.osm.slice(0, 10))}</li>`;
   $('#hint').textContent = touch ? s.hintTouch : s.hint;
   $('#playBtn').textContent = state.playing ? s.pause : s.play;
   renderWalkbar();
   if (walk.route) $('#pinEndTime').textContent = `🚶 ${fmtDur(walk.route.time)}`;
   labels.setLang(state.lang);
+  guides?.updateText();
   directory.render();
   renderCard();
   renderLegend();
@@ -1378,6 +1408,7 @@ function frame(now) {
     $('#yearRange').value = String(Math.round(state.year));
     moved = true;
   }
+  const actorChanged = guides.update(now);
   if (moved || needsRender) {
     needsRender = false;
     kinds.poi = state.layers.pois;
@@ -1397,7 +1428,7 @@ function frame(now) {
     if (tiltBtn.textContent !== tiltTo) tiltBtn.textContent = tiltTo;
     renderer.render(scene, camera);
     if (window.twin) window.twin.frames++;
-  }
+  } else if (actorChanged) renderer.render(scene, camera);
   adaptResolution(now, moved);
 }
 

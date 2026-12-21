@@ -1,0 +1,236 @@
+/* An entry in the existing directory and three portrait pins on the map. */
+.dir-top { flex-wrap:wrap; }
+#guideBtn {
+  flex:1 0 100%; display:flex; align-items:center; gap:12px; min-height:44px; padding:5px 11px;
+  background:#203e58; border:1px solid #73ddda40; border-radius:10px; color:#dcfbff;
+  font-weight:650; font-size:14px;
+}
+#guideBtn:hover { background:#2b506d; }
+#guideBtn svg { margin-left:auto; color:var(--accent); }
+#guideFaces { display:flex; }
+#guideFaces img { height:32px; width:32px; border-radius:50%; border:2px solid #203e58; }
+#guideFaces img + img { margin-left:-9px; }
+.lbl-guide {
+  border-radius:28px; background:#102136; font-size:12px; display:flex; align-items:center;
+  gap:5px; padding-right:10px; font-weight:650; box-shadow:0 2px 7px #06132588;
+}
+.lbl-guide img {
+  background:var(--person); box-shadow:0 0 0 2px #102136; border-radius:50%; width:35px; height:35px;
+  border:2px solid var(--person);
+}
+.lbl-guide::after {
+  position:absolute; content:''; left:50%; bottom:-7px; margin-left:-6px;
+  border:6px solid transparent; border-top:8px solid #102136; border-bottom:0;
+}
+.lbl-guide:hover, .lbl-guide:focus-visible { box-shadow:0 0 0 3px white, 0 2px 8px #00152e99; }
+.compact .lbl-guide { padding-right:0; gap:0; }
+.compact .lbl-guide span, .guide-sr { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+@media (max-width:1000px), (max-height:580px) {
+  .dir-top { flex-wrap:nowrap; gap:5px; }
+  #guideBtn { flex:0 0 auto; font-size:12px; min-height:36px; padding:3px 8px; gap:5px; }
+  #guideBtn svg, #guideFaces img + img { display:none; }
+  #guideFaces img { height:27px; width:27px; }
+}
+@media (max-width:470px), (max-height:580px) {
+  #guideBtn { font-size:0; gap:0; padding:2px 4px; }
+  #guideFaces img + img { display:block; margin-left:-11px; }
+}
+@media (max-width:345px), (max-height:580px) {
+  #guideFaces img + img { display:none; }
+}
+
+/* The stage is separate from the map renderer. Each backdrop is a view of the twin. */
+#guideDialog {
+  --gap:clamp(18px, 3.3vw, 54px); --pad:clamp(16px, 1.9vw, 32px);
+  position:fixed; inset:0; margin:0; padding:0; border:0; width:100%; max-width:none;
+  height:100%; height:100dvh; max-height:none; overflow:hidden; background:#172e43; color:var(--text);
+  grid-template-columns:minmax(0,1fr) clamp(410px, 38vw, 560px); grid-template-rows:minmax(0,1fr);
+  padding-right:var(--gap); isolation:isolate; font-size:15px;
+}
+#guideDialog[open] { display:grid; }
+#guideDialog::backdrop { background:#102136; }
+.guide-scene {
+  position:absolute; inset:-12px; z-index:-2; background:var(--scenery) center 43% / cover no-repeat;
+  filter:blur(6px) saturate(.94); transform:scale(1.02);
+}
+#guideDialog::before {
+  content:''; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(100deg,#0a1b3538,transparent 32%,#09243c29 52%,#071b32ac 100%);
+}
+.guide-stage { position:relative; min-width:0; min-height:0; overflow:hidden; }
+.guide-stage::after {
+  position:fixed; inset:0; z-index:1; pointer-events:none; content:'';
+  background:linear-gradient(0deg,#081929cc,transparent 32%),linear-gradient(43deg,#07152aea,transparent 36%);
+}
+.guide-nav {
+  position:absolute; top:var(--gap); left:var(--gap); right:var(--gap); display:flex;
+  align-items:center; justify-content:space-between; z-index:2;
+}
+#guideDialog button {
+  border:none; border-radius:11px; display:inline-flex; justify-content:center; align-items:center;
+  gap:8px; padding:9px 13px; background:#ffffff12; color:inherit; font-size:14px; font-weight:600;
+  min-height:39px; transition:background .15s, color .15s;
+}
+#guideDialog button:hover { background:#ffffff25; }
+#guideDialog button:disabled { opacity:.55; cursor:default; }
+#guideDialog .guide-nav button, #guideDialog #guideLocate {
+  background:#0c2038d9; color:#fff; border:1px solid #ffffff30; border-radius:30px;
+  padding:10px 16px; text-shadow:0 1px 2px #00183188;
+}
+#guideDialog .guide-nav button:hover, #guideDialog #guideLocate:hover { background:#14395a; }
+#guideDialog #guideLocate { font-size:14px; padding:8px 12px; margin-top:19px; }
+#guideLocate svg:first-child { color:var(--person); }
+#guideLocate svg:last-child { width:15px; }
+#guidePortrait, #guidePoster {
+  display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none;
+}
+#guidePoster { width:65%; height:auto; inset:auto auto 0 17.5%; }
+.guide-caption {
+  position:absolute; z-index:2; left:var(--gap); bottom:calc(var(--gap) + 1vh);
+  color:white; text-shadow:0 2px 12px #051426a8;
+}
+#guideName { font-size:clamp(40px,4.5vw,72px); line-height:1.05; letter-spacing:-.045em; margin:0; font-weight:720; }
+#guideRole { font-size:clamp(18px,1.55vw,26px); font-weight:500; margin:6px 0 0; }
+#guideLoad:not(:empty) { display:block; margin-top:10px; }
+.guide-pane {
+  z-index:3; min-width:0; margin:var(--gap) 0; align-self:center; height:calc(100% - 2 * var(--gap));
+  max-height:920px; border-radius:24px; overflow:hidden; background:#0e2034f7;
+  border:1px solid #ffffff28; box-shadow:0 16px 65px #05182e45;
+}
+.guide-chat, #guideSettings {
+  display:flex; flex-direction:column; height:100%; min-height:0; padding:var(--pad);
+}
+.guide-tools, .guide-actions { display:flex; gap:8px; align-items:center; }
+#guidePeople { display:flex; gap:clamp(4px,1vw,14px); margin-right:auto; }
+#guideDialog #guidePeople button {
+  display:grid; justify-items:center; background:none; gap:6px; padding:4px; color:#b3c9da;
+  font-size:12px; min-width:54px;
+}
+#guidePeople img { width:42px; height:42px; background:var(--person); border-radius:50%; }
+#guideDialog #guidePeople [aria-pressed=true], #guideDialog #guidePeople button:hover { color:white; }
+#guidePeople [aria-pressed=true] img, #guidePeople button:hover img { outline:2px solid var(--person); outline-offset:3px; }
+#guideDialog .guide-tools > button { width:39px; padding:0; color:#d0dfed; }
+#guideDialog #guideAudio[aria-pressed=true] { color:var(--accent); background:#73ddda1a; }
+#guideAudio[aria-pressed=true] .silent, #guideAudio[aria-pressed=false] .waves { display:none; }
+#guideDialog #guideSettingsBtn {
+  margin-top:14px; justify-content:flex-start; font-size:13px; border-radius:0; padding:12px 0;
+  border-block:1px solid #ffffff1a; background:none; color:var(--accent);
+}
+#guideSettingsBtn span:nth-child(2) { flex-shrink:0; }
+#guideMode { color:#c0d0de; text-align:left; margin-right:auto; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-weight:500; }
+#guideDialog #guideSettingsBtn:hover { color:white; }
+#guideLog, .guide-fields {
+  min-height:0; flex:1; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#527186 transparent;
+  overscroll-behavior:contain; margin:0 -9px; padding:20px 9px;
+}
+.guide-entry { margin-bottom:15px; width:fit-content; max-width:96%; overflow-wrap:anywhere; }
+.guide-entry.user { margin-left:auto; }
+.guide-bubble { border-radius:4px 17px 17px; padding:13px 16px; background:#203951; line-height:1.55; white-space:pre-wrap; }
+.user .guide-bubble { background:#175db1; border-radius:17px 4px 17px 17px; color:white; }
+.intro .guide-bubble { padding:0; margin-bottom:23px; background:none; font-size:clamp(17px,1.23vw,20px); font-weight:500; }
+.waiting .guide-bubble { color:var(--person); }
+.guide-prompts { display:flex; flex-direction:column; align-items:flex-start; gap:9px; }
+#guideDialog .guide-prompts button, #guideDialog .guide-retry {
+  background:none; border:1px solid #86bdd75e; border-radius:30px; font-weight:500;
+  text-align:left; padding:9px 15px; color:#cfedff;
+}
+#guideDialog .guide-prompts button::after { content:'↗'; color:var(--person); font-size:15px; margin-left:4px; }
+#guideDialog .guide-prompts button:hover, #guideDialog .guide-retry:hover { background:#1d415b; }
+#guideDialog .guide-retry { margin-top:6px; }
+#guideDialog .guide-route { justify-content:space-between; margin-top:6px; width:100%; text-align:left; color:#bbf8ee; background:#16444b; }
+#guideDialog .guide-route:hover { background:#21575b; }
+.guide-route b { font-size:12px; flex:none; }
+.guide-route b::after { content:' ›'; margin-left:6px; }
+#guideComposer {
+  display:flex; align-items:flex-end; gap:8px; padding:8px; border-radius:17px;
+  background:#08182a; border:1px solid #ffffff40;
+}
+#guideComposer:focus-within { border-color:var(--accent); }
+#guideInput {
+  flex:1; min-width:0; max-height:105px; resize:none; border:0; background:transparent;
+  color:white; padding:8px; font:16px/1.45 var(--font); outline:none;
+}
+#guideInput::placeholder { color:#a6bdcf; }
+#guideDialog #guideSend, #guideDialog #guideCancel { background:var(--person); color:#071c31; padding:0; width:40px; }
+#guideDialog #guideSend:not(:disabled):hover, #guideDialog #guideSave:hover { background:#dcffff; }
+#guidePrivacy { color:#afc2d4; margin-top:11px; font-size:12px; line-height:1.45; }
+#guideNotice, #guideTestResult { color:var(--accent); font-size:13px; padding-block:8px; }
+#guideSettings h3 { font-size:19px; margin:0 0 0 3px; }
+#guideConfigName { color:var(--person); margin-left:auto; font-weight:650; }
+.guide-fields label { display:block; font-size:14px; font-weight:580; margin-top:15px; }
+.guide-fields > label:first-child { margin-top:0; }
+#guideConnection { border:0; padding:0; margin:0; min-width:0; }
+.guide-fields :is(input:not([type=checkbox]),select,textarea) {
+  width:100%; border:1px solid #46596c; border-radius:10px; color:white;
+  font:15px/1.5 var(--font); padding:10px 12px; background:#08182a; margin-top:6px;
+}
+#guideDialog #guideTemplate { font:13px/1.45 var(--mono); resize:vertical; }
+.guide-fields p { margin:8px 0 0; font-size:13px; line-height:1.55; color:#bed2e3; overflow-wrap:anywhere; }
+.guide-help { display:inline-block; margin-top:12px; font-size:13px; color:var(--accent); text-underline-offset:3px; }
+.guide-fields .guide-apply { display:flex; align-items:center; gap:8px; }
+.guide-apply input { width:18px; height:18px; margin:0; }
+#guideTestResult { margin:0; }
+#guideTestResult.failed { color:#ffc295; }
+.guide-actions { justify-content:flex-end; padding-top:14px; border-top:1px solid var(--line); }
+#guideDialog #guideSave { background:var(--accent); color:#102136; min-width:100px; }
+@media (max-width:960px), (max-height:680px) {
+  #guideDialog { --gap:16px; --pad:16px; grid-template-columns:minmax(0,1fr) clamp(335px,46vw,430px); }
+  #guideDialog #guideSettingsBtn { margin-top:8px; padding:9px 0; }
+  #guideLog, .guide-fields { padding-block:14px; }
+  #guidePeople img { width:34px; height:34px; }
+  #guidePeople { gap:3px; }
+  #guideDialog #guidePeople button { min-width:48px; }
+}
+@media (max-width:900px) and (orientation:portrait), (max-width:520px) {
+  #guideDialog { --gap:12px; padding:0; grid-template-columns:100%; grid-template-rows:minmax(0,36%) minmax(0,1fr); }
+  .guide-stage::after { position:absolute; background:linear-gradient(35deg,#02162ed9,transparent 55%); }
+  .guide-nav { top:max(10px,env(safe-area-inset-top)); }
+  #guideDialog .guide-nav button, #guideDialog #guideLocate { font-size:12px; gap:4px; padding:6px 10px; min-height:35px; }
+  #guideDialog #guideLocate { margin-top:7px; max-width:52vw; }
+  #guideLocate span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+  #guidePortrait { width:76%; left:22%; }
+  #guidePoster { width:55%; left:32%; }
+  .guide-caption { left:16px; bottom:17px; }
+  #guideName { font-size:30px; }
+  #guideRole { font-size:14px; margin-top:3px; }
+  .guide-pane { height:100%; max-height:none; margin:0; border-radius:20px 20px 0 0; border-bottom:none; background:#0e2034; }
+  #guideDialog:has(#guideSettings:not([hidden])) { grid-template-rows:64px minmax(0,1fr); }
+  #guideDialog:has(#guideSettings:not([hidden])) :is(.guide-caption, #guidePortrait, #guidePoster) { display:none; }
+  .guide-chat, #guideSettings { padding:12px 16px max(12px,env(safe-area-inset-bottom)); }
+  .guide-tools { gap:6px; }
+  .guide-fields :is(input:not([type=checkbox]),select,textarea) { font-size:16px; }
+  .guide-prompts { flex-flow:row wrap; gap:6px; }
+  #guideDialog .guide-prompts button { font-size:13px; padding:7px 11px; min-height:34px; }
+  .intro .guide-bubble { font-size:16px; margin-bottom:12px; }
+  #guidePrivacy { margin-top:8px; font-size:11px; }
+  #guideDialog #guidePeople button { font-size:11px; }
+}
+@media (min-width:600px) and (max-width:900px) and (orientation:portrait) {
+  #guideDialog { grid-template-rows:42% minmax(0,1fr); }
+  #guidePortrait { width:80%; left:16%; }
+  .guide-caption { left:32px; bottom:26px; }
+  #guideName { font-size:46px; }
+  #guideRole { font-size:20px; }
+  .guide-chat, #guideSettings { padding:20px 28px; }
+}
+@media (max-height:720px) and (max-width:720px), (max-height:540px) {
+  #guideDialog .guide-tools > button { min-height:34px; width:34px; }
+  #guidePeople button span, #guidePrivacy { display:none; }
+  #guideDialog #guidePeople button { min-width:41px; }
+  #guideDialog #guideSettingsBtn { min-height:35px; padding:6px 0; margin-top:5px; }
+  #guideLog { padding-block:12px; }
+  #guideComposer { padding:4px; }
+  .guide-caption { bottom:8px; }
+  #guideName { font-size:26px; }
+  #guideRole { font-size:13px; }
+}
+@media (max-height:540px) and (min-width:521px) {
+  #guideDialog { --gap:8px; --pad:10px; grid-template-columns:minmax(0,1fr) min(55vw,420px); }
+  #guideDialog .guide-nav button, #guideDialog #guideLocate { font-size:12px; padding:5px 9px; min-height:34px; }
+  #guideDialog #guideLocate { margin-top:5px; }
+  .guide-pane { border-radius:15px; }
+}
+@media (max-height:500px) and (max-width:520px) {
+  #guideDialog { grid-template-rows:54px minmax(0,1fr); }
+  .guide-caption, #guidePortrait, #guidePoster { display:none; }
+}
