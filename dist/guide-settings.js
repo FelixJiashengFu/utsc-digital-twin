@@ -1,4 +1,4 @@
-import { askModel, endpoints, modelRequest, sampleBody, samplePath } from './guide-api.js?v=88fcda9588';
+import { askModel, endpoints, modelRequest, sampleBody, samplePath } from './guide-api.js?v=a6749fbde5';
 
 const $ = selector => document.querySelector(selector);
 const relay = document.querySelector('meta[name="guide-relay"]');

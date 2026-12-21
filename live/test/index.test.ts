@@ -42,5 +42,16 @@ it("joins a real room using a socket and returns only public fields", async () =
 	const event = await first;
 	expect(String(event.data)).toContain("welcome");
 	expect(String(event.data)).not.toContain("omit");
+	expect(String(event.data)).toContain('"stage"');
+	const next = () =>
+		new Promise<string>((resolve) => {
+			ws.addEventListener("message", (e) => resolve(String(e.data)), { once: true });
+		});
+	const board = next();
+	ws.send(JSON.stringify({ type: "tour", guide: "mei", destination: "core" }));
+	expect(await board).toContain('"destination":"core"');
+	const leave = next();
+	ws.send(JSON.stringify({ type: "unboard" }));
+	expect(await leave).toContain('"walks":[]');
 	ws.close(1000);
 });

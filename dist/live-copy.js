@@ -1,5 +1,13 @@
 export const liveWords = {
   en:{
+    guides:'AI guides', ask:'Ask in chat', private:'Private · API', route:'Guided walk', to:'Message recipient',
+    all:'Everyone', scope:'Visible to everyone', help:'Ask an AI guide with @', launchTrip:'Lead a group', joinTrip:'Join this walk',
+    drop:'Leave this walk', busy:'Already leading a walk. Join it or choose another guide.', aboard:'You’re already on this walk.',
+    nearby:'Meeting at the Student Centre', walking:'On tour', chooseGuide:'Choose a guide',
+    tourHint:'Meet the guide and walk together. Others can join anytime. Move manually to leave.',
+    askHint:'Ask {name} in the room…', startHint:'Join my walk', heading:'Next', backTo:'Student Centre', here:'At',
+    finish:'Back at the Student Centre. Thanks for walking with me!', gather:'Leaving in', persons:'walking', map:'Campus guide',
+    take:'Lead us to', followAlong:'Join the tour', complete:'Walk complete', guideChat:'Ask', guideMeet:'Meet',
     walk:'Walk to a building', choose:'Choose a destination', go:'Walk', walkHint:'Your friends can select Walk together beside your name to follow you outdoors. Move manually to stop.',
     noPath:'No outdoor route from here. Try moving to a path first.',
     launch:'Join live campus', close:'Close', intro:'Choose a look and meet people by the Student Centre.',
@@ -21,6 +29,14 @@ export const liveWords = {
       position:'Position adjusted to the last confirmed point.', blocked:'No clear path. Try “Go to them”.', invalid:'Check your details and try again.' },
   },
   zh:{
+    guides:'AI 向导', ask:'公开提问', private:'私聊 · API', route:'向导带队', to:'发送给',
+    all:'所有人', scope:'房间内所有人可见', help:'输入 @ 向向导提问', launchTrip:'发起组团游览', joinTrip:'加入这支队伍',
+    drop:'退出队伍', busy:'这位向导正在带队，可加入现有队伍或换一位向导。', aboard:'你已经在这支队伍里了。',
+    nearby:'在学生中心等你', walking:'正在带队', chooseGuide:'选择向导',
+    tourHint:'你会到向导身边集合，其他人可随时加入。自己移动即可离队。',
+    askHint:'在房间里向 {name} 提问…', startHint:'跟我逛校园', heading:'下一站', backTo:'学生中心', here:'已到',
+    finish:'我们回到学生中心了，谢谢大家一起散步！', gather:'出发倒计时', persons:'人同行', map:'校园向导',
+    take:'带大家去', followAlong:'加入队伍', complete:'游览结束', guideChat:'提问', guideMeet:'会合',
     walk:'去教学楼', choose:'选择目的地', go:'出发', walkHint:'让朋友在你的昵称旁点「一起走」，就能跟着你走到楼外。手动移动可取消带路。',
     noPath:'这里没有连通的室外路线，请先走到附近步道。',
     launch:'多人校园', close:'关闭', intro:'选个形象，在学生中心旁和校友、访客碰面。',

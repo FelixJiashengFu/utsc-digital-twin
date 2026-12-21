@@ -13,7 +13,7 @@ const typing = el => el?.closest?.('input,textarea,select,[contenteditable],[rol
 const separation = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const valid = p => Number.isFinite(p?.x) && Number.isFinite(p?.y);
 
-export function visitorControls({camera,controls,scene,terrain,trees,buildings,sky,net,data,canvas,stick,
+export function visitorControls({camera,controls,scene,terrain,trees,buildings,sky,net,data,canvas,stick,fixtures=[],
   surface = walkSurface(data,terrain,ROAD_STYLE,net), avoid = () => false}) {
   const [west,south,east,north] = data.bounds;
   const keys = new Set(), thumb = stick.querySelector('i');
@@ -28,6 +28,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
   // above the terrain mesh. A small radius keeps shoulders out of walls.
   function clear(x,y) {
     if (x<west+.4 || y<south+.4 || x>east-.4 || y>north-.4) return false;
+    if (fixtures.some(p=>(x-p.x)**2+(y-p.y)**2 < (p.r+.19)**2)) return false;
     const h = ground(x,y);
     const solid = (a,b) => buildings.at(a,h+.45,-b)>=0 || buildings.at(a,h+1.45,-b)>=0;
     return !solid(x,y) && !solid(x+.29,y) && !solid(x-.29,y) && !solid(x,y+.29) && !solid(x,y-.29);
@@ -141,6 +142,17 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     target=other;
     lookTime=0;
     return true;
+  }
+  function joinTour(person) {
+    stop();
+    recovery=null;
+    target=person;
+    lookTime=0;
+    view='behind'; pitch=.34; zoom=1.28;
+    self.x=person.x; self.y=person.y;
+    self.yaw=person.yaw; self.lift=surface(self.x,self.y);
+    heading=wrap(Math.PI-self.yaw);
+    cameraFrame(self,0,true);
   }
   function tap(e) {
     if (recovery) return;
@@ -280,7 +292,10 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     lookTime=Math.max(0,lookTime-dt);
     const x=player.x, y=player.y;
     const auto=!!(route || target);
-    if (recovery) {
+    if (target?.onTour) {
+      player.x=target.x; player.y=target.y;
+      player.yaw=wrap(player.yaw+wrap(target.yaw-player.yaw)*ease(dt,.16));
+    } else if (recovery) {
       const fraction=Math.min(1,1.75*dt/(separation(player,recovery)||1));
       player.x+=(recovery.x-player.x)*fraction;
       player.y+=(recovery.y-player.y)*fraction;
@@ -304,7 +319,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     const length=Math.hypot(player.x-x,player.y-y);
     player.distance+=length;
     player.walking=length>dt*.035;
-    if (player.walking) face(player,player.x-x,player.y-y,dt);
+    if (player.walking && !target?.onTour) face(player,player.x-x,player.y-y,dt);
     if (auto && !drag && !lookTime) heading=wrap(Math.PI-player.yaw);
     player.lift=surface(player.x,player.y);
   }
@@ -370,10 +385,20 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     const pair=greeting?.frame;
     const c=controls, high=!pair && view==='overhead', snap=immediate||reduced.matches;
     const dist=pair?.dist ?? (high ? 25 : innerHeight<480 ? 8.6 : camera.aspect<.8 ? 7 : 5.95)*zoom;
-    const direction=pair?.yaw ?? wrap(heading+(view==='front' ? Math.PI : 0));
+    // See across the file of walkers instead of lining up every head on
+    // the same screen pixel. The manual orbit always takes precedence.
+    const group=target?.onTour && !high && !lookTime && !drag;
+    const oblique=group ? (camera.aspect<.8 ? .61 : .98) : 0;
+    const direction=pair?.yaw ?? wrap(heading+oblique+(view==='front' ? Math.PI : 0));
     const h=pair?.h ?? terrain.worldY(player.x,-player.y)+player.lift+(high ? .75 : 1.31);
     c.target.set(pair?.x ?? player.x,snap ? h : c.target.y+(h-c.target.y)*ease(dt,.085),-(pair?.y ?? player.y));
-    c.yaw=wrap(c.yaw+wrap(direction-c.yaw)*(snap?1:ease(dt,.095)));
+    if (group) {
+      const leader=target.leader;
+      const weight=Math.min(.4,1.1/Math.max(.01,separation(leader,player)));
+      c.target.x+=(leader.x-player.x)*weight;
+      c.target.z-=(leader.y-player.y)*weight;
+    }
+    c.yaw=wrap(c.yaw+wrap(direction-c.yaw)*(snap?1:ease(dt,group ? .23 : .095)));
     c.dist+=(dist-c.dist)*(snap?1:ease(dt,.16));
     // Lift the camera boom over walls and hills; ease back down after the turn.
     const dx=-Math.sin(c.yaw), dz=Math.cos(c.yaw);
@@ -446,7 +471,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     move(player,dt);
     cameraFrame(player,dt);
   }
-  return {enter,update,leave,teleport,setView,follow,greet,stop,walkToBuilding,
+  return {enter,update,leave,teleport,setView,follow,greet,stop,walkToBuilding,joinTour,
     get remaining() { return route?.building ? route.sample.length-route.at : null; },
     get following() { return target?.id ?? null; }};
 }

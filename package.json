@@ -9,13 +9,15 @@
     "build": "node tools/build.mjs",
     "serve": "node tools/serve.mjs",
     "serve:ollama": "node tools/serve.mjs 0 --ollama",
-    "test": "node tools/check.mjs && node tools/check-guides.mjs && node tools/check-escort.mjs && node tools/check-roam.mjs && node tools/check-voices.mjs && node tools/check-live-protocol.mjs && node tools/check-visitor-controls.mjs",
+    "test": "node tools/check.mjs && node tools/check-guides.mjs && node tools/check-escort.mjs && node tools/check-roam.mjs && node tools/check-voices.mjs && node tools/check-live-protocol.mjs && node tools/check-visitor-controls.mjs && node tools/check-live-paths.mjs && node tools/check-live-dialogue.mjs && node tools/check-live-expeditions.mjs",
     "qa": "node tools/qa.mjs",
     "qa:explore": "node tools/qa-explore.mjs",
     "qa:guides": "node tools/qa-guides.mjs",
     "qa:walks": "node tools/qa-walks.mjs",
     "qa:live": "node tools/qa-live.mjs",
     "qa:live-walk": "node tools/qa-live-walk.mjs",
+    "qa:live-guides": "node tools/qa-live-guides.mjs",
+    "qa:live-private": "node tools/qa-live-private.mjs",
     "qa:network": "node tools/check-live-network.mjs"
   },
   "dependencies": {

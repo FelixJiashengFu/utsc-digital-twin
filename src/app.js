@@ -13,6 +13,8 @@ import { bindProfile } from './profile.js';
 import { readLink, shareLink } from './share.js';
 import { campusGuides } from './guides.js';
 import { liveCampus } from './live.js';
+import { addCampusFurniture, furnitureColliders } from './furniture.js';
+import { streetView } from './street-view.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -106,6 +108,7 @@ let data, T, B, trees, roads, water, lamps, outline, controls, sky, labels, rend
 let relief, drawOverview, directory, places, profilePoint, guides, live;
 let net, iso, routeGroup = null, routeWidth = 0;
 let needsRender = true;
+let streetFurniture, loadFurniture, clearView;
 const canvas = $('#scene');
 const tiltBtn = $('#tiltBtn');
 
@@ -214,7 +217,17 @@ async function main() {
     },
   };
   guides = campusGuides(activities);
-  live = liveCampus({...activities,canvas});
+  live = liveCampus({...activities,canvas,map:guides.map,privateChat:guides.privateChat,closePrivate:guides.close,fixtures:furnitureColliders});
+  // Keep the initial aerial map light. Load the detailed street furniture
+  // on the first close-up, including walks and multiplayer visits.
+  loadFurniture=()=>{
+    loadFurniture=null;
+    addCampusFurniture(activities).then(group=>{
+      clearView=streetView(group);
+      streetFurniture=group;
+      needsRender=true;
+    }).catch(()=>console.warn('Detailed campus furnishings are unavailable.'));
+  };
   applyLang();
   updateSun();
   fetchWeather();
@@ -1432,6 +1445,8 @@ function frame(now) {
   last = now;
   const online = live.active();
   const outing = online || guides.active();
+  if (loadFurniture && (outing || controls.dist<155)) loadFurniture();
+  if (streetFurniture) streetFurniture.visible=outing || (!state.timeline && controls.dist<260);
   let moved = outing ? false : controls.update(dt);
   if (state.playing) {
     const y = 1962 + ((now - playStart) / 16000) * 64;
@@ -1441,6 +1456,7 @@ function frame(now) {
   }
   const actorChanged = online ? live.update(now,dt) : guides.update(now, dt);
   if (moved || needsRender || outing) {
+    if (streetFurniture?.visible) clearView(camera.position,controls.target,controls.dist<32);
     needsRender = false;
     kinds.poi = state.layers.pois;
     sky.follow(camera, controls.target, controls.dist);

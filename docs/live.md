@@ -13,6 +13,19 @@
 4. 想一起去上课，让领路的人点「去教学楼」，选择楼名再点「出发」。同伴在在线名单里点领路人旁的「一起走」，就会沿室外步道跟到楼外。点剩余距离或自己移动即可停止自动行走。
 5. 点「离开」回到原来的地图。短暂断线时页面会尝试重连，成功后回到学生中心附近。
 
+### 问向导，和朋友组团
+
+进房时，一位向导会用你的昵称打招呼。三位虚拟向导平时在学生中心的步道交叉口等候。选「AI 向导」再点「会合」，可以移动到指定向导身边。
+
+1. **问路。** 在「房间聊天」的「发送给」里选向导，或直接输入 `@Mei 图书馆在哪儿？`、`@Marcus EV 是哪栋楼？`、`@Olivia 带大家去河谷`。也可在向导面板点「公开提问」。提到图书馆时，Mei 会推荐学术资源中心（AC）。点回复下方的「带大家去 AC」打开路线选择。
+2. **发团。** 在「AI 向导」中选人物，从「向导带队」选择该向导的主题路线，或指定 45 栋建筑中的任意一栋。点「发起组团游览」，角色会在向导附近集合。倒计时 6 秒后出发，每站停留 12 秒，向导转身介绍地标。走完后队伍返回学生中心。楼外停靠点依据地图步道和建筑轮廓推算，入口与实际开放情况请现场确认。
+3. **中途加入。** 点顶部队伍提示，再点「加入这支队伍」。你会跟上当前进度。每位向导同一时间只带一支队伍，想另选路线可以找空闲的向导。
+4. **离队。** 点「正在跟随」旁的 ×、在向导面板点「退出队伍」，或直接用 WASD、方向键或摇杆走动。其他人可以继续。最后一人离队后，这次导览结束。
+
+**公开和私聊的区别。** 即使只 @ 一位向导，问题和回答仍会发给房间内的所有人。房间服务使用内置校园资料回答，没有共享云端模型，不会使用你的 API 密钥。向导可以在两分钟内接着回答你对同一地点的追问。切回「所有人」可以继续和同伴聊天。
+
+「私聊 · API」打开你个人的向导对话。消息不会广播到房间。默认可以使用地图资料，也可以在「模型设置」中连接自己的模型。使用模型时，所选服务会收到问题、近期私聊和相关校园资料，服务商可能收费或保留请求。点「返回房间」继续同行。私聊保留在本页内存中，离开房间后仍可在地图中继续，刷新页面即可清除。详见[模型接入与隐私](guides.md)。
+
 **每个房间最多 20 人。拿到邀请链接的任何人都能加入。** 房间内的访客能看到昵称、选填资料、虚拟形象、地图上的虚拟位置和发言。身份与学籍未经核验，建议使用昵称，避免透露姓名、学号或联系方式。每条消息最多 240 个字符。「静音」只在你的设备上隐藏对方的消息和挥手，对方仍能看到你发到房间的内容。
 
 进入房间需要联网，无需开启 GPS、填写 API 密钥或调用 AI 模型。服务只在连接期间保留会话状态，不建立长期个人档案，也不保存聊天历史。新加入的人看不到之前的消息，已收到消息的人可能自行保留副本。
@@ -28,9 +41,34 @@
 4. To head to class together, have one person choose **Walk to a building**, select a destination and press **Walk**. Others can choose **Walk together** next to the leader’s name to follow them along outdoor paths. Click the remaining distance or take over movement to cancel a route.
 5. Choose **Leave** to return to the map. After a brief network loss the viewer attempts to reconnect. Rejoining places you near the Student Centre again.
 
+### Ask a guide and start a group walk
+
+A guide greets you by nickname when you enter. The three fictional guides wait near the Student Centre junction between tours. In **AI guides**, choose a guide and select **Meet** to move beside them.
+
+1. **Ask in the room.** Pick a recipient in **Room chat**, choose **Ask in chat** in the guide panel, or type `@Mei Where’s the library?`, `@Marcus What is EV?` or `@Olivia Take us to the valley`. Mei will suggest the Academic Resource Centre (AC) for the library. Select **Lead us to AC** below the answer to open the route picker.
+2. **Start a walk.** Open **AI guides** and choose a guide. Under **Guided walk**, choose their themed tour or a round trip to any of the 45 mapped buildings. Select **Lead a group** to gather near the guide. The group leaves after six seconds. At each stop the guide turns to face the group and shares a short introduction during a 12-second pause. The walk returns to the Student Centre. The outdoor stopping points are based on mapped paths and building footprints. Check entrances and access locally.
+3. **Join on the way.** Select the active tour banner and **Join this walk** to catch up with the group. Each guide leads one walk at a time. Choose another available guide for a different route.
+4. **Step out.** Click the × on **Following**, choose **Leave this walk** in the guide panel, or move with WASD, the arrow keys or the joystick. Others can carry on. The walk ends when the last visitor steps out.
+
+**Room and private messages.** Everyone in the room receives a question and its answer, even when you mention just one guide. Room replies use the built-in campus guidebook. There is no shared cloud model and no charge to your model key. You can ask the same guide a follow-up about a place within two minutes. Select **Everyone** to resume chatting with friends.
+
+**Private · API** opens your personal guide conversation. Private messages stay out of the room. Use the default map answers or connect your own model in **Model settings**. For model replies, your chosen service receives the question, recent private chat and relevant campus facts. The service may charge for requests or retain them. Use **Back to room** to return. Private conversations stay in page memory after leaving the room, so you can continue on the map. Reloading clears them. See [model setup and privacy](guides.md).
+
 **Each room holds up to 20 visitors. Anyone with the invitation link can join.** Visitors see your nickname, optional details, avatar, virtual position and room messages. Profiles and student status are unverified. Avoid sharing personal contact details or student numbers. Messages have a 240-character limit. **Mute** hides someone’s messages and waves on your device. They can still see what you post.
 
 Joining requires a network connection and uses no GPS, model key or AI request. The service keeps session state for active sockets, with no persistent profile or chat archive. New arrivals see no previous messages. People who received a message may keep their own copy.
+
+## Group routes · 组团路线
+
+| Guide · 向导 | Tour · 主题 | Stops · 途中停靠点 |
+| --- | --- | --- |
+| Mei | Student life · 校园生活 | SL Student Centre 学生中心 → HL Highland Hall 高地楼 → AC Academic Resource Centre 学术资源中心 |
+| Marcus | North campus science · 北校区理科楼 | IC Instructional Centre 教学中心 → EV Environmental Science & Chemistry Building 环境科学与化学楼 → IA Sam Ibrahim Building 萨姆·易卜拉欣楼 |
+| Olivia | Campus history · 校园建筑往事 | BV Bladen Wing 布莱登翼楼 → SW Science Wing 科学翼楼 → HW Humanities Wing 人文翼楼 |
+
+Look for the welcome sign, flower planters, benches, bicycles and lamps around the Student Centre. The façade panels and murals near SL, BV and HL are also part of the [Blender scene](../tools/blender-campus.py). [Furnishing locations](../src/furniture.js) are illustrative and do not establish the position of real fixtures.
+
+学生中心附近有迎宾牌、花箱、长椅、自行车和路灯。SL、BV 和 HL 附近的外墙装饰和壁画也由 Blender 建模。设施位置为数字校园的场景设计，未经实地测绘。
 
 ## Controls · 操作
 
@@ -49,19 +87,41 @@ If a path is blocked, pick another point or use **Go to them**. If a room is ful
 
 ## Check multiplayer · 测试多人功能
 
+### Offline checks · 离线测试
+
+From the repository root, use Node.js 20+ to check the room protocol, bilingual answers, trips and group timing. These checks use the bundled map and in-memory test clients. No browser, network or API key is needed.
+
+在仓库根目录用 Node.js 20 或更新版本运行以下命令，依次检查房间协议、双语问答、路径和组团时序。测试使用自带地图和内存中的模拟访客，无需浏览器、联网或 API 密钥。
+
+```sh
+node tools/check-live-protocol.mjs
+node tools/check-live-dialogue.mjs
+node tools/check-live-paths.mjs
+node tools/check-live-expeditions.mjs
+node tools/make-live-trails.mjs --check
+```
+
+The last command verifies that [the shared routes](../src/live-trails.js) match the source data. After changing the map, run `node tools/make-live-trails.mjs` to regenerate them before rebuilding the viewer and the room service.
+
+最后一条命令只核对共享路径是否与源数据一致。更新地图后，先运行 `node tools/make-live-trails.mjs` 重新生成路径，再构建网页和房间服务。
+
+### Live checks · 在线测试
+
 From the repository root, follow the [build steps](../README.md#rebuild) and keep `npm run serve` running. In a second terminal, choose the check you need.
 
 在仓库根目录按[构建说明](../README.md#rebuild)启动 `npm run serve`，另开终端按需运行以下命令。
 
 ```sh
-node tools/check-live-protocol.mjs
 npm run qa:live
 npm run qa:live -- https://felixjiashengfu.github.io/utsc-digital-twin/
+node tools/qa-live-private.mjs http://localhost:8642/
+node tools/qa-live-guides.mjs http://localhost:8642/
+node tools/qa-live-guides.mjs https://felixjiashengfu.github.io/utsc-digital-twin/
 ```
 
-The first command checks the protocol offline. Each browser run opens separate desktop and phone sessions in a fresh room, tests movement, chat, invites and departure, and writes screenshots to `qa/`. Even the localhost preview uses the configured live WebSocket server.
+The first two commands test desktop and phone sessions, movement, chat, invites and departure. The private chat check uses a simulated model response and inspects the data sent to the room and model. The last two run the same guided-walk test against the local preview or the published site. Two visitors ask about the library, travel with Mei, stop at SL and leave the group. A visitor then catches up mid-tour on a round trip to SL. Each run uses a fresh room, connects to the configured live WebSocket server and writes screenshots to `qa/`.
 
-第一条命令可离线检查房间协议。后两条分别测试本地预览和线上网站。每次浏览器测试用独立的桌面和手机会话加入新房间，检查移动、聊天、邀请和离开，并把截图写入 `qa/`。本地预览也会连接已配置的实时服务器。
+前两条命令测试桌面和手机会话的移动、聊天、邀请和离开。第三条命令使用模拟模型响应，分别检查私聊和房间收到的数据。后两条分别在本地预览和已发布站点验证双人问答、跟随 Mei、在 SL 停靠、离队和中途加入。每次测试都使用新房间，截图写入 `qa/`。本地预览也会连接已配置的实时服务器。
 
 `npm run qa:live-walk` checks a group invitation, nickname conflicts and two visitors walking towards IC together. 运行 `npm run qa:live-walk` 可验证邀请链接、重名提示和双人结伴前往 IC。
 

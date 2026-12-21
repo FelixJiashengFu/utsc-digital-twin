@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { guideAsset } from './guide-actors.js?v=88fcda9588';
-import { createVisitorActors, createVisitorPreview } from './visitor-actors.js?v=88fcda9588';
-import { visitorControls } from './visitor-controls.js?v=88fcda9588';
-import { walkSurface } from './escort-path.js?v=88fcda9588';
-import { ROAD_STYLE } from './world.js?v=88fcda9588';
-import { LIVE_COLORS, LIVE_LIMIT } from './live-protocol.js?v=88fcda9588';
-import { connectCampus, validRoom, newRoom } from './live-connection.js?v=88fcda9588';
-import { liveWords } from './live-copy.js?v=88fcda9588';
+import { guideAsset } from './guide-actors.js?v=a6749fbde5';
+import { createVisitorActors, createVisitorPreview } from './visitor-actors.js?v=a6749fbde5';
+import { visitorControls } from './visitor-controls.js?v=a6749fbde5';
+import { walkSurface } from './escort-path.js?v=a6749fbde5';
+import { ROAD_STYLE } from './world.js?v=a6749fbde5';
+import { LIVE_COLORS, LIVE_LIMIT } from './live-protocol.js?v=a6749fbde5';
+import { connectCampus, validRoom, newRoom } from './live-connection.js?v=a6749fbde5';
+import { liveWords } from './live-copy.js?v=a6749fbde5';
+import { roomGuides } from './live-guides.js?v=a6749fbde5';
 
 const $ = selector => document.querySelector(selector);
 const avatars = ['mei','marcus','olivia'];
@@ -47,7 +48,15 @@ export function liveCampus(options) {
   let preview, inviteRoom, roomId, self, connection, reconnecting=false;
   let lastPose, lastSent=0, lastFollow=null, hintTimer, toastTimer, view=0, nextRange=0, meetingId;
   const views = ['behind','front','overhead'];
-  const localError = code=>strings().errors[code] || strings().errors.invalid;
+  function meet(id) {
+    if (connection?.send({type:'meet',id})) meetingId=id;
+  }
+  const mentors=roomGuides({...options,driver,players,strings,surface,muted,addMessage,showChat,notice,button,node,meet,
+    send:msg=>connection?.send(msg),
+    resetView(){view=0;$('#liveView span').textContent=strings().front;lastPose=null;},
+    hidePanels(){showPlan(false);showChat(false);showRoster(false);invite.hidden=true;},
+  });
+  const localError = code=>strings().errors[code] || strings()[code] || strings().errors.invalid;
   function showError(code) {
     const el = $('#liveError');
     el.textContent=code ? localError(code) : '';
@@ -93,6 +102,7 @@ export function liveCampus(options) {
     label($('#joinCampus'),s.launch); label($('#liveFaces'),s.faces); label($('#liveColors'),s.colors);
     Array.from($('#liveColors').children).forEach((b,i)=>label(b,s.palette[i]));
     label(hud,s.launch);
+    mentors.updateText();
     caption();
   }
   function busy(on) {
@@ -143,6 +153,7 @@ export function liveCampus(options) {
     chat.hidden=!on;
     $('#liveChatBtn').setAttribute('aria-expanded',String(on));
     if (on) {
+      mentors.show(false);
       showPlan(false);
       showRoster(false);
       unread.hidden=true; unread.textContent='';
@@ -150,7 +161,7 @@ export function liveCampus(options) {
     } else input.blur();
   }
   function showRoster(on) {
-    if (on) { showPlan(false); showChat(false); nextRange=0; }
+    if (on) { mentors.show(false);showPlan(false); showChat(false); nextRange=0; }
     roster.hidden=!on;
     $('#liveRosterBtn').setAttribute('aria-expanded',String(on));
   }
@@ -158,6 +169,7 @@ export function liveCampus(options) {
     planner.hidden=!on;
     $('#liveDestBtn').setAttribute('aria-expanded',String(on));
     if (!on) return;
+    mentors.show(false);
     showRoster(false);
     if (compact()) showChat(false);
     const previous=place?.id || state.sel?.id;
@@ -184,10 +196,11 @@ export function liveCampus(options) {
       unread.hidden=false;
       unread.textContent=String(Math.min(99,Number(unread.textContent)+1));
     }
+    return row;
   }
   function followUI() {
     lastFollow=driver.following;
-    const who=players.get(lastFollow), el=$('#liveFollowing'), s=strings();
+    const who=players.get(lastFollow) || mentors.followed(lastFollow), el=$('#liveFollowing'), s=strings();
     el.hidden=!who;
     el.textContent=who ? s.following+' · '+who.name+' ×' : '';
     for (const p of players.values()) if (p.follow) {
@@ -229,9 +242,7 @@ export function liveCampus(options) {
         });
         p.mute=button('live-mute',muted.has(p.id)?s.unmute:s.mute,()=>mute(p));
         p.mute.setAttribute('aria-pressed',String(muted.has(p.id)));
-        controls.append(p.follow,button('live-meet',s.meet,()=>{
-          if (connection?.send({type:'meet',id:p.id})) meetingId=p.id;
-        }),p.mute);
+        controls.append(p.follow,button('live-meet',s.meet,()=>meet(p.id)),p.mute);
         row.append(controls);
       }
       list.append(row);
@@ -254,6 +265,7 @@ export function liveCampus(options) {
     return p;
   }
   function resetPeople() {
+    mentors.clear();
     driver.stop();
     players.clear();
     $('#liveTags').replaceChildren();
@@ -267,7 +279,6 @@ export function liveCampus(options) {
       options.beforeOpen();
       options.isolate(true);
       document.body.classList.add('outing-active','live-active');
-      scene.getObjectByName('Campus guides').visible=false;
       hud.hidden=false;
       view=0;
       $('#liveRoomLabel').textContent=roomId==='campus'?s.lobby:s.group;
@@ -291,6 +302,7 @@ export function liveCampus(options) {
     for (const p of msg.players) addPlayer(p);
     driver.enter(self);
     driver.setView(views[view]);
+    mentors.enter(self,msg.stage);
     const nearest=[...players.values()].filter(p=>p!==self).sort((a,b)=>
       Math.hypot(a.x-self.x,a.y-self.y)-Math.hypot(b.x-self.x,b.y-self.y))[0];
     if (nearest) driver.greet(nearest);
@@ -320,10 +332,12 @@ export function liveCampus(options) {
     if (msg.type==='welcome') return welcome(msg);
     if (!self) return;
     const s=strings(), p=players.get(msg.id);
+    if (['question','answer','expeditions'].includes(msg.type)) return mentors.receive(msg);
     if (msg.type==='join') {
       const other=addPlayer(msg.player);
       if (players.size===2) driver.greet(other);
       addMessage(other.name+' '+s.arrived);
+      mentors.welcome(other);
       peopleChanged();
     } else if (msg.type==='error') {
       if (msg.code==='position' && p===self) {
@@ -346,7 +360,7 @@ export function liveCampus(options) {
         if (p===self) {
           driver.teleport(p,msg.x,msg.y);
           driver.setView(views[view]);
-          driver.greet(players.get(meetingId));
+          driver.greet(players.get(meetingId) || mentors.person(meetingId));
           meetingId=null;
           lastPose=null;
         } else {
@@ -369,6 +383,7 @@ export function liveCampus(options) {
   function leave() {
     if (join.open) {cancelJoin();return;}
     if (!self) return;
+    if ($('#guideDialog').open) options.closePrivate();
     connection?.close(); connection=null;
     driver.leave();actors.clear();resetPeople();
     muted.clear();self=null;
@@ -414,7 +429,7 @@ export function liveCampus(options) {
   $('#liveComposer').onsubmit=e=>{
     e.preventDefault();
     const text=input.value.trim();
-    if (text && connection?.send({type:'chat',text})) input.value='';
+    if (text && connection?.send(mentors.outgoing(text))) input.value='';
     else if (text) notice(strings().offline);
   };
   $('#liveInvite').onclick=async()=>{
@@ -432,9 +447,10 @@ export function liveCampus(options) {
   $('#liveCopy button').onclick=()=>{invite.hidden=true;};
   addEventListener('pagehide',leave);
   addEventListener('keydown',e=>{
-    if (!self || e.isComposing || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (!self || $('#guideDialog').open || e.isComposing || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.key==='Escape') {
       if (!invite.hidden) invite.hidden=true;
+      else if (!mentors.panel.hidden) mentors.show(false);
       else if (!planner.hidden) showPlan(false);
       else if (!roster.hidden) showRoster(false);
       else if (!chat.hidden) showChat(false);
@@ -447,6 +463,7 @@ export function liveCampus(options) {
 
   function update(now,dt) {
     if (!self) return;
+    mentors.beforeMove(now);
     driver.update(self,reconnecting?0:dt);
     if (place) {
       const remaining=driver.remaining;
@@ -458,7 +475,7 @@ export function liveCampus(options) {
       }
     }
     if (lastFollow!==driver.following) followUI();
-    if (!reconnecting && now-lastSent>=200 && (!lastPose ||
+    if (!mentors.onTour && !reconnecting && now-lastSent>=200 && (!lastPose ||
         Math.hypot(self.x-lastPose.x,self.y-lastPose.y)>.01 ||
         Math.abs(wrap(self.yaw-lastPose.yaw))>.015 || self.walking!==lastPose.walking)) {
       const pose={type:'move',x:self.x,y:self.y,yaw:self.yaw,walking:self.walking};
@@ -466,8 +483,10 @@ export function liveCampus(options) {
     }
     const nearby=[], labels=[];
     const ranges=!roster.hidden && now>=nextRange;
-    for (const p of players.values()) {
-      if (p!==self) {
+    mentors.render(now);
+    for (const p of [...players.values(),...mentors.leaders]) {
+      const ai=!!p.role;
+      if (!ai && p!==self) {
         if (p.goal) {
           const factor=1-Math.exp(-dt/.085);
           const dx=(p.goal.x-p.x)*factor,dy=(p.goal.y-p.y)*factor;
@@ -481,16 +500,17 @@ export function liveCampus(options) {
       p.waving=now<p.waveUntil;
       const metres=Math.hypot(self.x-p.x,self.y-p.y);
       if (ranges && p.range) p.range.textContent=options.distance(metres);
-      const near=metres<110;
-      if (near) nearby.push(p);
+      const near=metres<(ai?42:110);
+      if (near && !ai) nearby.push(p);
       projection.set(p.x,terrain.worldY(p.x,-p.y)+p.lift+2.42,-p.y).project(camera);
       const tag=p.tag;
-      tag.hidden=!near || Math.abs(projection.z)>1 || Math.abs(projection.x)>1 || Math.abs(projection.y)>1;
+      tag.hidden=!near || Math.abs(projection.z)>1 || Math.abs(projection.x)>1 || Math.abs(projection.y)>1 ||
+        (ai && (p.sayUntil<=now && metres>20 || !options.map.spots.find(s=>s.guide.id===p.id)?.actor?.root.visible));
       tag.classList.toggle('waving',p.waving);
       if (tag.hidden) continue;
       p.bubble.hidden=p.sayUntil<=now;
       labels.push({tag,x:(projection.x+1)*innerWidth/2,y:(1-projection.y)*innerHeight/2,
-        priority:(p.sayUntil>now ? 10000+p.sayUntil-now : 0) + (p===self?500:0)-metres});
+        priority:(p.sayUntil>now ? 10000+p.sayUntil-now : 0) + (p===self?500:ai?-100:0)-metres});
     }
     if (ranges) nextRange=now+500;
     // Lay out the newest bubbles first. Suppress distant names if a crowd

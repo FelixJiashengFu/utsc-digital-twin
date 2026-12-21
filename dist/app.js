@@ -1,18 +1,20 @@
 // UTSC digital twin: loads the processed campus data, builds the scene and wires up the interface.
 import * as THREE from 'three';
-import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=88fcda9588';
-import { TwinControls } from './controls.js?v=88fcda9588';
-import { SkySystem, sunPosition, sunTimes } from './sky.js?v=88fcda9588';
-import { LabelLayer } from './labels.js?v=88fcda9588';
-import { STR, fmt } from './i18n.js?v=88fcda9588';
-import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=88fcda9588';
-import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=88fcda9588';
-import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=88fcda9588';
-import { catalogue, createDirectory } from './directory.js?v=88fcda9588';
-import { bindProfile } from './profile.js?v=88fcda9588';
-import { readLink, shareLink } from './share.js?v=88fcda9588';
-import { campusGuides } from './guides.js?v=88fcda9588';
-import { liveCampus } from './live.js?v=88fcda9588';
+import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=a6749fbde5';
+import { TwinControls } from './controls.js?v=a6749fbde5';
+import { SkySystem, sunPosition, sunTimes } from './sky.js?v=a6749fbde5';
+import { LabelLayer } from './labels.js?v=a6749fbde5';
+import { STR, fmt } from './i18n.js?v=a6749fbde5';
+import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=a6749fbde5';
+import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=a6749fbde5';
+import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=a6749fbde5';
+import { catalogue, createDirectory } from './directory.js?v=a6749fbde5';
+import { bindProfile } from './profile.js?v=a6749fbde5';
+import { readLink, shareLink } from './share.js?v=a6749fbde5';
+import { campusGuides } from './guides.js?v=a6749fbde5';
+import { liveCampus } from './live.js?v=a6749fbde5';
+import { addCampusFurniture, furnitureColliders } from './furniture.js?v=a6749fbde5';
+import { streetView } from './street-view.js?v=a6749fbde5';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -106,6 +108,7 @@ let data, T, B, trees, roads, water, lamps, outline, controls, sky, labels, rend
 let relief, drawOverview, directory, places, profilePoint, guides, live;
 let net, iso, routeGroup = null, routeWidth = 0;
 let needsRender = true;
+let streetFurniture, loadFurniture, clearView;
 const canvas = $('#scene');
 const tiltBtn = $('#tiltBtn');
 
@@ -214,7 +217,17 @@ async function main() {
     },
   };
   guides = campusGuides(activities);
-  live = liveCampus({...activities,canvas});
+  live = liveCampus({...activities,canvas,map:guides.map,privateChat:guides.privateChat,closePrivate:guides.close,fixtures:furnitureColliders});
+  // Keep the initial aerial map light. Load the detailed street furniture
+  // on the first close-up, including walks and multiplayer visits.
+  loadFurniture=()=>{
+    loadFurniture=null;
+    addCampusFurniture(activities).then(group=>{
+      clearView=streetView(group);
+      streetFurniture=group;
+      needsRender=true;
+    }).catch(()=>console.warn('Detailed campus furnishings are unavailable.'));
+  };
   applyLang();
   updateSun();
   fetchWeather();
@@ -1432,6 +1445,8 @@ function frame(now) {
   last = now;
   const online = live.active();
   const outing = online || guides.active();
+  if (loadFurniture && (outing || controls.dist<155)) loadFurniture();
+  if (streetFurniture) streetFurniture.visible=outing || (!state.timeline && controls.dist<260);
   let moved = outing ? false : controls.update(dt);
   if (state.playing) {
     const y = 1962 + ((now - playStart) / 16000) * 64;
@@ -1441,6 +1456,7 @@ function frame(now) {
   }
   const actorChanged = online ? live.update(now,dt) : guides.update(now, dt);
   if (moved || needsRender || outing) {
+    if (streetFurniture?.visible) clearView(camera.position,controls.target,controls.dist<32);
     needsRender = false;
     kinds.poi = state.layers.pois;
     sky.follow(camera, controls.target, controls.dist);

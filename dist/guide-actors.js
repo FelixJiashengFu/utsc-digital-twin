@@ -1,7 +1,7 @@
 // One rig per person. The map and the conversation stage take turns displaying it.
 import * as THREE from 'three';
 
-export const guideAsset = (id, type) => 'guides/' + id + '.' + type + '?v=88fcda9588';
+export const guideAsset = (id, type) => 'guides/' + id + '.' + type + '?v=a6749fbde5';
 const actors = new Map();
 const up = new THREE.Vector3(0, 1, 0);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -37,7 +37,7 @@ function campusTee(tee) {
 }
 
 async function loadActor(id) {
-  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=88fcda9588');
+  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=a6749fbde5');
   const { scene: body, animations } = await new GLTFLoader().loadAsync(guideAsset(id, 'glb'));
   body.name = 'guide-' + id;
   const face = body.getObjectByName('Body');
@@ -328,7 +328,10 @@ export function mapActors({ guides, scene, camera, terrain, redraw }) {
         }
         if (mode === 'walk') actor.walk(person.distance,frameTime,active);
         else {
-          actor.pose(mode === 'talk' ? 'Talk' : 'Idle');
+          if (mode==='wave') {
+            if (spot.mode!=='wave' || spot.wave!==person.waveUntil) actor.pose('Wave',true);
+            spot.wave=person.waveUntil;
+          } else actor.pose(mode === 'talk' ? 'Talk' : 'Idle');
           actor.animate(frameTime,null,mode === 'talk');
         }
         spot.mode = mode;

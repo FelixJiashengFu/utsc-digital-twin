@@ -1,5 +1,7 @@
 // One ephemeral room for a Node WebSocket server or a hibernating Durable Object.
 // Identity is a server-issued connection ID. Display profiles are self-reported.
+import { expeditions, guidesOnline } from './live-expeditions.js';
+import { guideAnswer } from './live-dialogue.js';
 export const LIVE_LIMIT = 20;
 export const LIVE_COLORS = Object.freeze(['#58dcc7','#ffbb62','#a595f9','#62baff','#fa8094','#a8d46f']);
 const avatars = ['mei','marcus','olivia'];
@@ -78,11 +80,13 @@ function take(state,kind,t,cost,capacity=cost) {
 export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
   const peers = new Map();
   const players = new Map();
+  const trips=expeditions({players,now,broadcast,spawn});
   function disconnect(peer) {
     const state = peers.get(peer);
     if (!state) return false;
     peers.delete(peer);
     if (state.player) {
+      trips.drop(state.player.id);
       players.delete(state.player.id);
       broadcast({type:'leave',id:state.player.id});
     }
@@ -126,7 +130,8 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
     let best, maxGap = -1;
     for (const place of arrivals(target)) {
       let gap = Infinity;
-      for (const p of players.values()) if (p!==visitor) gap = Math.min(gap,distance(place,p));
+      for (const p of players.values()) if (p!==visitor) gap = Math.min(gap,distance(place,trips.locate(p.id)));
+      for (const g of guidesOnline) gap=Math.min(gap,distance(place,trips.resolve(g)));
       if (gap>=1.15) return place;
       if (gap>maxGap) { best=place; maxGap=gap; }
     }
@@ -139,11 +144,25 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
     if (taken(info.name)) return error(peer,'duplicate');
     const uid = String(id());
     if (!uid || players.has(uid)) return error(peer,'invalid');
+    trips.expire();
     const player = {id:uid,...info,...spawn()};
-    if (!send(peer,{type:'welcome',self:player,players:[...players.values()]})) return false;
+    if (!send(peer,{type:'welcome',self:player,players:[...players.values()],stage:trips.summary()})) return false;
     state.player = player;
     players.set(uid,player);
     broadcast({type:'join',player},peer);
+    return true;
+  }
+  function ask(peer,state,p,msg,t) {
+    const guide=msg.guide, text=clean(msg.text,240);
+    if (!guidesOnline.includes(guide) || !text || !key(text)) return error(peer,'invalid');
+    if (!take(state,'ask',t,2400) || !take(state,'chat',t,1000)) return error(peer,'rate');
+    const lang=msg.lang==='zh'?'zh':'en';
+    const context=state.context;
+    const previous=context?.guide===guide && t-context.at<120000 ? context.destination : null;
+    const answer=guideAnswer(guide,text,lang,previous);
+    state.context={guide,destination:answer.destination,at:t};
+    broadcast({type:'question',id:p.id,guide,text});
+    broadcast({type:'answer',id:p.id,guide,text:answer.text,destination:answer.destination});
     return true;
   }
   function message(peer,raw) {
@@ -157,8 +176,23 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
     if (msg.type==='join') return join(peer,state,msg);
     const p = state.player;
     if (!p) return error(peer,'join');
+    if (trips.active) trips.expire();
+    if (msg.type==='ask') return ask(peer,state,p,msg,t);
+    if (msg.type==='tour') {
+      if (!take(state,'tour',t,2000)) return error(peer,'rate');
+      const reason=trips.board(p,msg.guide,msg.destination);
+      if(reason) return error(peer,reason);
+      state.until.distance=t;
+      return true;
+    }
+    if (msg.type==='unboard') {
+      trips.drop(p.id);
+      return true;
+    }
     if (msg.type==='move') {
       if (!take(state,'move',t,200,1200)) return error(peer,'rate');
+      // Delayed packets sent before the boarding acknowledgement are stale.
+      if (trips.riding(p.id)) return false;
       const next = pose(msg);
       // 8 m/s with a 3.2 m burst for uneven frame delivery. An invalid
       // position gets a private correction and is never broadcast.
@@ -177,9 +211,10 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
       if (!take(state,'wave',t,1000)) return error(peer,'rate');
       broadcast({type:'wave',id:p.id});
     } else if (msg.type==='meet') {
-      const target = players.get(msg.id);
-      if (!target || target===p) return error(peer,'target');
+      const target = guidesOnline.includes(msg.id) ? trips.resolve(msg.id) : trips.locate(msg.id);
+      if (!target || msg.id===p.id) return error(peer,'target');
       if (!take(state,'meet',t,2000)) return error(peer,'rate');
+      trips.drop(p.id);
       const at = spawn(target,p);
       Object.assign(p,at);
       state.until.distance = t;
@@ -192,12 +227,13 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
   // named fields. No greeting, transcript, IP address or foreign socket data.
   function snapshot(peer) {
     const s = peers.get(peer);
-    return s ? {player:s.player && {...s.player},until:{...s.until}} : null;
+    return s ? {player:s.player && {...s.player},until:{...s.until},
+      ride:s.player && trips.save(s.player.id),context:s.context || null} : null;
   }
   function restore(peer,saved) {
     if (peers.has(peer) || peers.size>=LIVE_LIMIT || !saved?.until) return false;
     const until = {};
-    for (const kind of ['total','move','distance','chat','wave','meet']) {
+    for (const kind of ['total','move','distance','chat','wave','meet','ask','tour']) {
       const t = saved.until[kind];
       if (t===undefined) continue;
       if (!Number.isFinite(t)) return false;
@@ -211,8 +247,13 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
       if (!info || !at || taken(info.name)) return false;
       player = {id:p.id,...info,...at};
       players.set(p.id,player);
+      trips.restore(p.id,saved.ride);
     }
-    peers.set(peer,{player,until});
+    const c=saved.context;
+    const context=c && guidesOnline.includes(c.guide) && typeof c.destination==='string' &&
+      c.destination.length<=32 && Number.isFinite(c.at) && c.at<=now()
+      ? {guide:c.guide,destination:c.destination,at:c.at} : null;
+    peers.set(peer,{player,until,context});
     return true;
   }
   return {connect,message,disconnect,snapshot,restore,get size(){return players.size;}};

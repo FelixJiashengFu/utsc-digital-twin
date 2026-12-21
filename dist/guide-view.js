@@ -1,6 +1,6 @@
 // Dedicated pedestrian camera and a north-up plan of the guided outdoor walk.
 import * as THREE from 'three';
-import { ribbon } from './walk.js?v=88fcda9588';
+import { ribbon } from './walk.js?v=a6749fbde5';
 
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 const clamp = THREE.MathUtils.clamp;

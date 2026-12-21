@@ -116,8 +116,8 @@ function addCap(body,id) {
 }
 
 async function loadTemplate(id) {
-  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=88fcda9588');
-  const { scene:body, animations } = await new GLTFLoader().loadAsync('guides/' + id + '.glb' + '?v=88fcda9588');
+  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=a6749fbde5');
+  const { scene:body, animations } = await new GLTFLoader().loadAsync('guides/' + id + '.glb' + '?v=a6749fbde5');
   body.traverse(o => {
     if (!o.isMesh) return;
     o.frustumCulled = false;

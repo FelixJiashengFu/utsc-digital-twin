@@ -26,6 +26,7 @@ export function campusGuides(options) {
   const sessions = new Map(guides.map(g => [g.id, {config:defaultConnection(), entries:[], draft:''}]));
   let guide = guides[0], stage, pending, voice, readAloud = false, gestureTimer, portraitTicket = 0;
   const session = () => sessions.get(guide.id);
+  const inRoom = () => document.body.classList.contains('live-active');
   const planner = $('#guidePlanner'), destination = $('#guideDestination');
   const campuses = [...places.values()].filter(p=>p.kind==='campus').sort((a,b)=>
     Number(b.category==='teach') - Number(a.category==='teach') || (a.code||'zz').localeCompare(b.code||'zz'));
@@ -148,7 +149,9 @@ export function campusGuides(options) {
   }
   function updateText() {
     const s = strings(), lang = state.lang;
-    document.querySelectorAll('[data-guide]').forEach(el => el.textContent = s[el.dataset.guide]);
+    document.querySelectorAll('[data-guide]').forEach(el => {
+      if (Object.hasOwn(s,el.dataset.guide)) el.textContent=s[el.dataset.guide];
+    });
     document.querySelectorAll('[data-guide-title]').forEach(el => title(el,s[el.dataset.guideTitle]));
     $('#guidePeople').setAttribute('aria-label',s.people);
     title(launch, s.launch);
@@ -164,6 +167,10 @@ export function campusGuides(options) {
     const {config} = session();
     $('#guideMode').textContent = config.provider === 'map' ? s.local : (config.model || s.custom);
     $('#guidePrivacy').textContent = config.provider === 'map' ? s.localPrivacy : s.remotePrivacy;
+    if (inRoom()) {
+      $('#guideBack span').textContent=lang==='zh'?'返回房间':'Back to room';
+      $('#guidePrivacy').textContent=(lang==='zh'?'仅你可见。':'Only you see this chat. ')+$('#guidePrivacy').textContent;
+    }
     input.placeholder = s.input.replace('{name}',guide.name);
     input.setAttribute('aria-label',input.placeholder);
     if (settings.visible()) settings.fields();
@@ -173,7 +180,7 @@ export function campusGuides(options) {
   function addEntry({ role, text, targets = [], error }) {
     const row = element('div', 'guide-entry ' + role);
     row.append(element('div','guide-bubble',text));
-    for (const p of targets) {
+    for (const p of inRoom()?[]:targets) {
       const link = element('button','guide-route');
       link.type = 'button';
       const name = (p.code ? p.code + ' · ' : '') + placeLabel(p,state.lang);
@@ -247,7 +254,7 @@ export function campusGuides(options) {
     message();
     stopSound();
     // A clear navigation request is handled locally, even in a model chat.
-    if (/(?:带我|领我|陪我)(?:一起|走|前往|走路|步行)?(?:去|到)|(?:take|guide|walk|lead) me (?:to|there)\b/i.test(question)) {
+    if (!inRoom() && /(?:带我|领我|陪我)(?:一起|走|前往|走路|步行)?(?:去|到)|(?:take|guide|walk|lead) me (?:to|there)\b/i.test(question)) {
       let targets = findPlaces(places,question,walkTo,state.sel).filter(p=>p.kind==='campus');
       if (!targets.length && /那里|那儿|过去|there/i.test(question)) {
         targets = entries.findLast(m=>m.targets?.some(p=>p.kind==='campus'))?.targets.filter(p=>p.kind==='campus') || [];
@@ -411,6 +418,8 @@ export function campusGuides(options) {
     }
   };
   return {
+    map,
+    privateChat(id) { open(guides.find(g=>g.id===id) || guides[0]); },
     updateText, close() { walks.leave(); close(); },
     launch(params) {
       const person = guides.find(g => g.id === params.get('guide'));

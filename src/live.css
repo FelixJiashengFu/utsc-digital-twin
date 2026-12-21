@@ -202,3 +202,67 @@
   #liveStyle { padding:16px 5px; }
   #liveColors button { width:19px;height:19px; }
 }
+
+/* Shared walks and private, individually configured guide conversations */
+.live-active #guideDialog :is(.guide-trips,#guideLang,#guideLocate) {display:none;}
+#liveHUD .live-actions #liveGuideBtn,#liveHUD #liveLead {background:#7be6d2;color:#09263a;}
+#liveHUD .live-actions #liveGuideBtn:hover,#liveHUD #liveLead:hover {background:#b2fff0;}
+#liveAudience {display:flex;align-items:center;gap:8px;margin:0 12px 7px;flex-wrap:wrap;}
+#liveAudience small {color:#b9cddf;font-size:12px;}
+#liveTo {border:0;padding:4px 6px;background:#25445c;color:#adf6e7;font-size:13px;border-radius:7px;max-width:125px;}
+.live-guide-tag {position:absolute;top:0;left:0;display:flex;flex-direction:column;align-items:center;gap:7px;}
+#liveHUD .live-guide-name {border:1px solid var(--person);border-radius:16px;padding:4px 10px;min-height:26px;box-shadow:var(--shadow);color:var(--person);font-size:12px;background:#0c213bf5;}
+#liveHUD .live-guide-name:hover {background:#203956;}
+.live-guide-tag.waving button::before {content:'👋';}
+.live-guide-tag .live-say {border-bottom:3px solid var(--person);max-width:min(270px,68vw);-webkit-line-clamp:5;line-height:1.36;}
+.guide-line {border-left:2px solid #8ee4d2;margin:5px 0;padding:4px 0 5px 9px;}
+.live-responses {display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;width:100%;}
+#liveHUD .live-responses button {font-size:12px;min-height:29px;padding:4px 8px;color:#a6f8e7;background:#1b4152;border:0;}
+#liveHUD .live-responses button:hover {background:#21586c;}
+#liveHUD #liveGuidePanel {left:auto;right:var(--margin);top:calc(var(--margin) + 55px);width:min(356px,100% - 2 * var(--margin));max-height:calc(100dvh - 160px);z-index:3;}
+.live-tours {padding:15px;overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;}
+#liveExperts,.live-guide-controls {display:flex;gap:7px;}
+#liveHUD #liveExperts button {display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0;padding:10px 0 6px;font-size:13px;color:#c5d6e7;}
+#liveExperts img {width:43px;height:43px;border-radius:50%;background:var(--person);}
+#liveHUD #liveExperts button[aria-pressed=true] {background:#27475d;color:white;border-color:var(--person);}
+#liveBiography {margin:13px 0;display:grid;gap:3px;}
+#liveBiography small,#liveTrailInfo {color:#c6d8e7;font-size:13px;line-height:1.5;}
+#liveHUD .live-guide-controls button {font-size:12px;flex:1 0 auto;min-height:35px;padding:6px 5px;}
+.live-tours label {display:block;font-size:13px;font-weight:bold;margin:16px 0 7px;padding-top:15px;border-top:1px solid #ffffff23;}
+#liveTrail {width:100%;font:14px/1.3 var(--font);height:39px;padding:5px 8px;border-radius:9px;background:#0a1b30;border:1px solid #476173;color:white;}
+#liveStops {display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:11px;}
+#liveStops span {font-size:14px;color:#83e5d3;font-weight:700;}
+#liveStops span + span:before {content:'→';color:#88a0b2;margin-right:9px;}
+#liveStops small {font-size:13px;color:#d4dfec;line-height:1.4;}
+#liveTrailInfo {margin:10px 0 14px;}
+#liveHUD #liveLead {width:100%;min-height:41px;}
+#liveHUD #liveOnTour {position:absolute;left:50%;transform:translateX(-50%);top:var(--margin);display:grid;gap:3px;justify-items:center;padding:8px 14px 11px;background:var(--glass);box-shadow:var(--shadow);border-radius:15px;max-width:300px;overflow:hidden;}
+#liveOnTour b {font-size:13px;color:#84edd7;}
+#liveOnTour span {font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;}
+#liveOnTour i {position:absolute;left:0;bottom:0;background:#7be6d2;width:100%;height:3px;transform-origin:left center;}
+@media(max-width:1200px) {
+  #liveHUD #liveOnTour {top:calc(var(--margin) + 52px);}
+  #liveHUD:has(:is(#liveRoster,#liveGuidePanel,#livePlan):not([hidden])) #liveOnTour {display:none;}
+}
+@media(max-width:880px),(max-height:580px) {
+  #liveHUD:has(#liveChat:not([hidden])) #liveOnTour {display:none;}
+  #liveHUD #liveGuidePanel {left:50%;transform:translateX(-50%);right:auto;top:60px;max-height:calc(100dvh - 75px);}
+  #liveHUD:has(#liveGuidePanel:not([hidden])) :is(.live-actions,#liveStick,#liveInfo) {display:none;}
+  #liveHUD:has(#liveChat:not([hidden])) #liveChat {height:min(367px,100dvh - 220px);}
+  #liveHUD #liveChat {max-height:calc(100dvh - 220px);}
+}
+@media(max-width:640px) {
+  #liveHUD #liveChat {max-height:calc(100dvh - 225px);}
+  #liveHUD #liveOnTour {max-width:min(290px,90vw);}
+  #liveHUD:has(#liveOnTour:not([hidden])) .live-guide-tag .live-say {max-width:58vw;}
+}
+@media(max-width:370px) {
+  .live-tours {padding:11px;}
+  #liveHUD .live-guide-controls button {font-size:11px;}
+  #liveAudience {gap:5px;}
+}
+@media(max-height:500px) {
+  #liveHUD:has(#liveChat:not([hidden])) #liveChat {height:calc(100dvh - 75px);max-height:calc(100dvh - 75px);}
+  #liveHUD #liveGuidePanel {top:12px;max-height:calc(100dvh - 24px);}
+  #liveHUD #liveOnTour {top:60px;}
+}

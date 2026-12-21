@@ -328,7 +328,10 @@ export function mapActors({ guides, scene, camera, terrain, redraw }) {
         }
         if (mode === 'walk') actor.walk(person.distance,frameTime,active);
         else {
-          actor.pose(mode === 'talk' ? 'Talk' : 'Idle');
+          if (mode==='wave') {
+            if (spot.mode!=='wave' || spot.wave!==person.waveUntil) actor.pose('Wave',true);
+            spot.wave=person.waveUntil;
+          } else actor.pose(mode === 'talk' ? 'Talk' : 'Idle');
           actor.animate(frameTime,null,mode === 'talk');
         }
         spot.mode = mode;
