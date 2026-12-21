@@ -1,6 +1,7 @@
 // The map keeps its original three guides. The multiplayer campus also
 // includes alumni and club members with their own outfits and interests.
-import { guides } from './guidebook.js?v=551a6b60f8';
+import { guides } from './guidebook.js?v=775537e84d';
+import { hosts } from './festival-people.js?v=775537e84d';
 export const companions=[
   {
     id:'nora',name:'Nora',color:'#aae07d',scenery:'olivia',
@@ -29,4 +30,6 @@ export const companions=[
 ];
 export const liveCast=[...guides,...companions];
 export const castIds=liveCast.map(g=>g.id);
-export const personById=new Map(liveCast.map(g=>[g.id,g]));
+export const allPeople=[...liveCast,...hosts];
+export const avatarIds=allPeople.map(g=>g.id);
+export const personById=new Map(allPeople.map(g=>[g.id,g]));

@@ -1,8 +1,10 @@
 // Visitors share immutable mesh data, never an actor with the guide or another player.
 import * as THREE from 'three';
 
-import {castIds,companions} from './campus-people.js?v=551a6b60f8';
-const rigs = new Set(castIds);
+import {avatarIds} from './campus-people.js?v=775537e84d';
+import {socialRig} from './social-rig.js?v=775537e84d';
+import {createWearables} from './wearables.js?v=775537e84d';
+const rigs = new Set(avatarIds);
 const templates = new Map();
 const fallback = '#187ea0';
 
@@ -117,8 +119,8 @@ function addCap(body,id) {
 }
 
 async function loadTemplate(id) {
-  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=551a6b60f8');
-  const { scene:body, animations } = await new GLTFLoader().loadAsync('guides/' + id + '.glb' + '?v=551a6b60f8');
+  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=775537e84d');
+  const { scene:body, animations } = await new GLTFLoader().loadAsync('guides/' + id + '.glb' + '?v=775537e84d');
   body.traverse(o => {
     if (!o.isMesh) return;
     o.frustumCulled = false;
@@ -130,7 +132,7 @@ async function loadTemplate(id) {
     } else if (o.name === 'Trousers') o.material.color.set('#243550');
     else if (o.name === 'Body') o.material.normalScale.setScalar(.56);
   });
-  if (!companions.some(g=>g.id===id)) addCap(body,id);
+  if (!body.getObjectByName('CampusTop')) addCap(body,id);
   // Separate arm actions allow a visitor to wave without interrupting the gait.
   const clips = {};
   for (const clip of animations) {
@@ -140,7 +142,7 @@ async function loadTemplate(id) {
     clips[clip.name+'Arm'] = part(clip.name+'Arm',clip.tracks.filter(arm));
     if (clip.name !== 'Wave') clips[clip.name] = part(clip.name,clip.tracks.filter(t=>!arm(t)));
   }
-  return {body,clips};
+  return {body,clips,avatar:id};
 }
 
 function template(id) {
@@ -151,7 +153,7 @@ function template(id) {
   return templates.get(id);
 }
 
-function instantiate(source, id, shadow) {
+function instantiate(source, id, shadow, redraw) {
   const body = source.body.clone(true), root = new THREE.Group();
   root.name = 'visitor-' + id;
   root.add(body);
@@ -187,14 +189,22 @@ function instantiate(source, id, shadow) {
   // Offset breathing and blinks so visitors using the same rig don't move in unison.
   let time = shadow ? Math.random()*Idle.getClip().duration : 0;
   let previousColor, wasWaving = false, waveTime = 0, wave = 0, walk;
+  const gestures=socialRig(root);
+  const gear=createWearables(root,source.avatar,redraw);
+  let worn;
   function render(p,dt) {
+    gestures.reset();
+    if (worn!==p.wear) {
+      worn=p.wear;
+      gear.update(worn).catch(()=>{});
+    }
     if (p.color !== previousColor || previousColor === undefined) {
       previousColor = p.color;
       top.material.color.set(/^#[\da-f]{6}$/i.test(p.color) ? p.color : fallback);
       if(cap) cap.material.color.copy(top.material.color);
     }
     time += dt;
-    const target = p.walking ? 1 : 0;
+    const target = p.walking && p.social?.pose!=='jog' ? 1 : 0;
     const blend = (v,to) => v + THREE.MathUtils.clamp(to-v,-dt*7,dt*7);
     walk = walk === undefined || !dt ? target : blend(walk,target);
     const phase = THREE.MathUtils.euclideanModulo(p.distance || 0,body.userData.walkStride) / body.userData.walkStride;
@@ -217,8 +227,13 @@ function instantiate(source, id, shadow) {
       weights[keys['eyeBlink'+side]] = blink;
       weights[keys['mouthSmile'+side]] = .38 + .45*wave;
     }
+    if(keys.jawOpen!==undefined) weights[keys.jawOpen]=p.social?.talking ? .16+.13*Math.sin(time*16) : 0;
+    gestures.apply(p.social);
+    if(shadow) shadow.position.z=p.social?.pose==='sit' ? .32 : 0;
   }
   function dispose() {
+    gear.dispose();
+    gestures.dispose();
     root.removeFromParent();
     mixer.stopAllAction();
     mixer.uncacheRoot(body);
@@ -257,9 +272,10 @@ export function createVisitorPreview(canvas) {
       const width = Math.max(1,Math.round(w*ratio)), height = Math.max(1,Math.round(h*ratio));
       if (canvas.width !== width || canvas.height !== height) renderer.setSize(width,height,false);
       camera.aspect = w/h;
-      const span = Math.max(.82,.52/camera.aspect);
+      const hat=choice.wear==='grad' || choice.wear==='maple';
+      const span = Math.max(hat?1.02:.85,.52/camera.aspect);
       camera.position.set(0,eyes+.015,span/(2*Math.tan(camera.fov*Math.PI/360))+.08);
-      camera.lookAt(0,eyes-span*.2,.04);
+      camera.lookAt(0,eyes-span*(hat ? .105:.188),.04);
       camera.updateProjectionMatrix();
       const dt = !last || reduced.matches ? 0 : THREE.MathUtils.clamp((now-last)/1000,0,.1);
       last = now;
@@ -300,7 +316,8 @@ export function createVisitorPreview(canvas) {
       renderer.clear();
     }
   }
-  async function show(avatar,color) {
+  async function show(avatar,color,wear) {
+    choice.wear = wear;
     const id = rigs.has(avatar) ? avatar : 'mei';
     choice.color = color;
     if (id === selection) { paint(performance.now()); return; }
@@ -318,7 +335,7 @@ export function createVisitorPreview(canvas) {
       }
       const source = await template(id);
       if (ticket !== request) return;
-      actor = instantiate(source,'preview');
+      actor = instantiate(source,'preview',null,restart);
       actor.root.rotation.y = -.10;
       scene.add(actor.root);
       head = actor.root.getObjectByName('mixamorigHead');
@@ -363,7 +380,7 @@ export function createVisitorActors({scene,terrain,redraw}) {
       // A visitor may have disconnected or changed rigs during a fetch.
       if (slots.get(slot.id) !== slot) return;
       shadow ||= contactShadow();
-      slot.actor = instantiate(source,slot.id,shadow.clone());
+      slot.actor = instantiate(source,slot.id,shadow.clone(),redraw);
       slot.actor.root.visible = false;
       scene.add(slot.actor.root);
       redraw();
@@ -390,15 +407,18 @@ export function createVisitorActors({scene,terrain,redraw}) {
         continue;
       }
       const {root} = slot.actor;
-      const moved = p.x !== root.position.x || -p.y !== root.position.z || p.yaw !== root.rotation.y;
-      if (moved || !root.visible || p.lift !== slot.lift) {
-        root.position.set(p.x,terrain.worldY(p.x,-p.y)+.4+(p.lift || 0),-p.y);
-        root.rotation.y = p.yaw;
+      const reach=p.social?.presentation || p.sidestepped;
+      const {x,y,yaw}=reach||p;
+      const moved = x !== root.position.x || -y !== root.position.z || yaw !== root.rotation.y;
+      if (moved || !root.visible || p.lift !== slot.lift || reach || slot.reaching) {
+        root.position.set(x,reach?.h ?? terrain.worldY(x,-y)+.4+(p.lift || 0),-y);
+        root.rotation.y = yaw;
+        slot.reaching=!!reach;
         slot.lift = p.lift;
         changed = true;
       }
       slot.elapsed += dt;
-      if (!root.visible || p.walking || p.waving || slot.elapsed >= .065) {
+      if (!root.visible || p.walking || p.waving || p.social || slot.elapsed >= .065) {
         slot.actor.render(p,Math.min(.1,slot.elapsed));
         slot.elapsed = 0;
         root.visible = true;

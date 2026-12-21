@@ -1,9 +1,9 @@
 // The same clock drives patrols in a room, including on a late join. The
 // Worker wakes only for real socket events. A passer-by can request attention
 // but cannot choose a guide's position, dialogue or the person being greeted.
-import {strollAt, nextStrollHub} from './campus-stroll.js?v=551a6b60f8';
-import {homePose, liveBuildings, makeTrip} from './live-paths.js?v=551a6b60f8';
-import {castIds} from './campus-people.js?v=551a6b60f8';
+import {strollAt, nextStrollHub} from './campus-stroll.js?v=775537e84d';
+import {homePose, liveBuildings, makeTrip} from './live-paths.js?v=775537e84d';
+import {castIds} from './campus-people.js?v=775537e84d';
 
 const nearWalk=liveBuildings.find(b=>b.code==='SL').id;
 const clamp=t=>Math.max(0,Math.min(1,t));

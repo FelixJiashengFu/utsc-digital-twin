@@ -5,7 +5,7 @@ export const newRoom = () => Array.from(crypto.getRandomValues(new Uint8Array(6)
 
 export function connectCampus(room, profile, receive, status) {
   if (!validRoom(room)) throw new Error('Invalid room');
-  let socket, deadline, heartbeat, retry, closing = false, joined = false, welcome = false, attempt = 0, lastSeen;
+  let socket, deadline, heartbeat, retry, closing = false, joined = false, welcome = false, attempt = 0, lastSeen, selfId;
   function send(msg) {
     if (!welcome || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount > 16384) return false;
     socket.send(JSON.stringify(msg));
@@ -47,6 +47,7 @@ export function connectCampus(room, profile, receive, status) {
       lastSeen = Date.now();
       if (!welcome && msg.type==='error') return failed(msg.code);
       if (msg.type==='welcome') {
+        selfId=msg.self.id;
         clearTimeout(deadline);
         welcome = joined = true;
         attempt = 0;
@@ -55,6 +56,7 @@ export function connectCampus(room, profile, receive, status) {
           send({type:'ping'});
         },25000);
       }
+      if(msg.type==='style' && typeof msg.wear==='string' && msg.id===selfId) profile.wear=msg.wear;
       if (welcome && msg.type!=='pong') receive(msg);
     };
   }

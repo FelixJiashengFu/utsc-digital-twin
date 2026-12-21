@@ -27,6 +27,33 @@ and leather sketchbook satchel.
 The portraits nora.webp, eli.webp and iris.webp are rendered from these
 adaptations in the campus viewer (tools/render-companions.mjs).
 
+Festival characters and their rendered portraits
+The campus project built further original hair, clothing and accessories
+in Blender (tools/blender-neighbours.py). These fictional characters retain
+the Rocketbox-derived rigs, motion, expression targets and source texture
+details credited above, with individual facial and material adjustments.
+
+Kai (kai.glb) adapts marcus.glb with a track jacket, headband and sports watch.
+Lina (lina.glb) adapts mei.glb with a braided bun, apron, cup badge and pens.
+Theo (theo.glb) adapts marcus.glb with swept hair, a layered jacket and music motif.
+June (june.glb) adapts olivia.glb with a bob, headband and college knit, using
+trousers and flat shoes adapted from mei.glb.
+Sam (sam.glb) adapts marcus.glb with a field cap, glasses, shirt and camera.
+The associated WebP portraits are renders of the corresponding 3D characters.
+
+Campus band (campus-band.glb)
+The drummer and keyboard player use facial surfaces and reduced facial maps
+adapted from marcus.glb and mei.glb respectively, under the same notices below.
+The two articulated bodies, clothing, hairstyles, drums, cymbals, electric piano,
+stands and pedals were modelled for this campus in tools/blender-band.py.
+The performance is animated in src/campus-band.js.
+
+The campus project modelled the festival, stamp stations, accessories,
+detail trees and entrance decorations in Blender. The virtual venues and
+facades are illustrative additions. The day-*.webp and season-*.webp
+previews are rendered with the same characters and campus geometry in the
+browser. See tools/render-events.mjs and tools/qa-seasons.mjs.
+
 MIT License
 
 Copyright (c) 2020 Microsoft

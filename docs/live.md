@@ -7,11 +7,13 @@
 [**进入公共校园**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&join=campus) ·
 [**新建小组**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&join=new)
 
-1. 在地图上点「多人校园」，或打开上方链接。从 **6 个可控形象**中选一个，预览衣服颜色，取一个房间里没人用的昵称（最多 20 个字符）。毕业年份可填四位数字，专业最多 40 个字符，两项都可以留空。
+1. 在地图上点「多人校园」，或打开上方链接。从 **11 个可控形象**中选一个，预览衣服颜色和配饰，取一个房间里没人用的昵称（最多 20 个字符）。毕业年份可填四位数字，专业最多 40 个字符，两项都可以留空。
 2. 点「进入校园」，你会出现在学生中心附近。公共校园向所有访客开放。想另开房间，先新建小组，进入后点「邀请朋友」复制本组链接发给朋友。朋友如果也点「新建小组」，会进入另一个房间。
 3. 点在线人数打开名单。「去找对方」会把你的角色移到对方身边。「一起走」会跟着对方走，自己操作移动即可停止跟随。也可以挥手或打开「房间聊天」发言。
 4. 想一起去上课，让领路的人点「去教学楼」，选择楼名再点「出发」。同伴在在线名单里点领路人旁的「一起走」，就会沿室外步道跟到楼外。点剩余距离或自己移动即可停止自动行走。
 5. 点「离开」回到原来的地图。短暂断线时页面会尝试重连，成功后回到学生中心附近。
+
+[查看校园活动](campus-days.md)。咖啡师 Lina、主唱 Theo、跑团队长 Kai、志愿者 June 和摄影师 Sam 活跃在学生中心北草坪。点「实时地图」可查找他们，点「校园活动」可预约长椅、免费虚拟饮品、演出、欢乐跑和合影。另有一条四站集章路线。活动进度、配饰和印章对同房访客可见，离开或重新连接后，进度随原会话结束。
 
 ### 偶遇向导，跟着散步
 
@@ -33,7 +35,7 @@
 
 - **路遇对话免费。** 房间同步人物的位置和相遇时机，浏览器根据当前语言显示[内置双语台词](../src/campus-chat.js)。向导彼此的闲聊不写入房间聊天记录。路遇问候可能被附近访客看到。
 - **公开问答免费。** 即使只 @ 一位向导，问题和回答仍会发给房间内的所有人。房间服务用[内置规则和校园资料](../src/live-dialogue.js)回答，不调用模型或你的 API 密钥。可以试试 `@Nora 有什么步道？`、`@Eli 你想录哪些声音？`、`@Iris 去哪里画速写？`。两分钟内向同一位向导追问，可沿用上次提到的地点。切回「所有人」继续和同伴聊天。
-- **「私聊 · API」仅供自己使用。** 六位向导各有独立的私聊记录。房间服务和其他访客不会收到私聊消息或模型密钥。默认地图问答在浏览器内完成。若在「模型设置」接入自己的模型，所选服务会收到问题、近期私聊和相关校园资料，服务商可能收费或保留请求。点「返回房间」继续同行。私聊保留在本页内存中，刷新页面即可清除。详见[模型接入与隐私](guides.md)。
+- **「私聊 · API」仅供自己使用。** 六位向导和五位活动伙伴各有独立的私聊记录。房间服务和其他访客不会收到私聊消息或模型密钥。默认地图问答在浏览器内完成。若在「模型设置」接入自己的模型，所选服务会收到问题、近期私聊和相关校园资料，服务商可能收费或保留请求。点「返回房间」继续同行。私聊保留在本页内存中，刷新页面即可清除。详见[模型接入与隐私](guides.md)。
 
 **每个房间最多 20 人。拿到邀请链接的任何人都能加入。** 房间内的访客能看到昵称、选填资料、虚拟形象、地图上的虚拟位置和发言。身份与学籍未经核验，建议使用昵称，避免透露姓名、学号或联系方式。每条消息最多 240 个字符。「静音」只在你的设备上隐藏对方的消息和挥手，对方仍能看到你发到房间的内容。
 
@@ -44,11 +46,13 @@
 [**Public campus**](https://felixjiashengfu.github.io/utsc-digital-twin/?join=campus) ·
 [**New group link**](https://felixjiashengfu.github.io/utsc-digital-twin/?join=new)
 
-1. Select **Join live campus** on the map or open a link above. Choose one of **six playable avatars**, preview an outfit colour and enter a nickname unique to the room (up to 20 characters). Class year (four digits) and major (up to 40 characters) are optional.
+1. Select **Join live campus** on the map or open a link above. Choose one of **11 playable avatars**, preview an outfit colour and accessory and enter a nickname unique to the room (up to 20 characters). Class year (four digits) and major (up to 40 characters) are optional.
 2. Choose **Enter campus** to appear near the Student Centre. The public campus is open to everyone. For a separate group, create a new room, then use **Invite** inside it. Send friends the copied link. Opening **New group link** again creates a different room.
 3. Open the visitor count to see **Here now**. **Go to them** moves your avatar beside another visitor. **Walk together** follows them until you stop following or take over movement. Wave or send a message to everyone in **Room chat**.
 4. To head to class together, have one person choose **Walk to a building**, select a destination and press **Walk**. Others can choose **Walk together** next to the leader’s name to follow them along outdoor paths. Click the remaining distance or take over movement to cancel a route.
 5. Choose **Leave** to return to the map. After a brief network loss the viewer attempts to reconnect. Rejoining places you near the Student Centre again.
+
+[Explore Campus Days](campus-days.md). Find Lina, Theo, Kai, June and Sam on the Student Centre lawn with **Live map**. Use **Campus events** for bench chats, virtual drinks, the concert, a fun run and group photos. Use **Stamps** for a four-stop guided walk. Other visitors see your activities, accessories and stamps. Leaving or reconnecting ends the original session and its progress.
 
 ### Meet a guide on the path
 
@@ -70,7 +74,7 @@ A guide greets you by nickname when you enter. Outdoors volunteer Nora, campus r
 
 - **Passing conversations are free.** The room synchronizes movement and timing. Your browser displays [built-in dialogue](../src/campus-chat.js) in English or Chinese. Conversations between guides stay out of the room chat log. Visitors nearby may see a greeting.
 - **Public questions are free.** Everyone in the room receives the question and answer, even if you mention just one guide. The room service uses [built-in rules and campus facts](../src/live-dialogue.js) without calling a model or using your API key. Try `@Nora Any hiking trails?`, `@Eli What sound would you record?` or `@Iris Where should I sketch?`. Ask the same guide a follow-up within two minutes to refer to the previous place. Select **Everyone** to resume chatting with friends.
-- **Private · API** opens a separate conversation with each of the six guides. Private messages and model keys stay out of the room service and other visitors’ chats. The default map answers run in your browser. If you connect a model in **Model settings**, your chosen service receives the question, recent private messages and relevant campus context. It may charge for requests or retain them. Select **Back to room** to return. Private conversations stay in page memory until cleared or the page reloads. See [model setup and privacy](guides.md).
+- **Private · API** opens a separate conversation with each of the six guides and five event hosts. Private messages and model keys stay out of the room service and other visitors’ chats. The default map answers run in your browser. If you connect a model in **Model settings**, your chosen service receives the question, recent private messages and relevant campus context. It may charge for requests or retain them. Select **Back to room** to return. Private conversations stay in page memory until cleared or the page reloads. See [model setup and privacy](guides.md).
 
 **Each room holds up to 20 visitors. Anyone with the invitation link can join.** Visitors see your nickname, optional details, avatar, virtual position and room messages. Profiles and student status are unverified. Avoid sharing personal contact details or student numbers. Messages have a 240-character limit. **Mute** hides someone’s messages and waves on your device. They can still see what you post.
 

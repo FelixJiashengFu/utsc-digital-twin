@@ -84,8 +84,8 @@ function court(name, items, library) {
 }
 
 export async function addCommons({terrain,redraw}) {
-  const {GLTFLoader}=await import('./vendor/GLTFLoader.js?v=551a6b60f8');
-  const library=(await new GLTFLoader().loadAsync('guides/campus-commons.glb'+'?v=551a6b60f8')).scene;
+  const {GLTFLoader}=await import('./vendor/GLTFLoader.js?v=775537e84d');
+  const library=(await new GLTFLoader().loadAsync('guides/campus-commons.glb'+'?v=775537e84d')).scene;
   library.updateMatrixWorld(true);
   // Simulate weak ambient bounce on painted surfaces at dusk. Only the row of
   // warm bulbs uses a separate emissive material.

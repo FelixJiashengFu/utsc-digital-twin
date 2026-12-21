@@ -6,9 +6,34 @@ import { castIds } from './campus-people.js';
 export const guidesOnline = castIds;
 export const elapsed = (walk,now) => Math.max(0,(now-walk.start)/1000);
 
+function queueGap(trip,guide,seat) {
+  // Allow space at the last bend into the meeting point. The longer trips
+  // have room for a normal walking stride between all twenty visitors.
+  const reserve=guide==='mei' ? 2.4 : 1.05;
+  const stride=trip.approach ? Math.min(1.12,(trip.length-reserve-1.85)/19) : 1.12;
+  return 1.85+seat*stride;
+}
+
+// A follower traverses the stop continuously, unlike the guide who pauses
+// and turns in place. Blend the travel heading across both legs of the bend.
+function travelYaw(trip,d,yaw) {
+  let near=trip.approach ? Math.abs(d) : Infinity;
+  for(const s of trip.stops) if(s.turnaround) near=Math.min(near,Math.abs(d-s.distance));
+  if(near>=1.75) return yaw;
+  const at=s=>s<0 && trip.approach ? trip.approach.at(-s) : trip.atDistance(s);
+  const a=at(d-.52),b=at(d+.52);
+  const delta=Math.atan2(b.x-a.x,a.y-b.y)-yaw;
+  return yaw+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,1.75-near);
+}
+
 export function riderPose(trip, guide, rider) {
-  const gap = 1.85 + rider.seat * 1.12;
+  const gap=queueGap(trip,rider.guide,rider.seat);
   const d = guide.distance - gap;
+  if(trip.approach) {
+    const {x,y,yaw}=d<0 ? trip.approach.at(-d) : trip.atDistance(d);
+    const heading=guide.walking ? travelYaw(trip,d,yaw+(d<0?Math.PI:0)) : Math.atan2(guide.x-x,y-guide.y);
+    return {x,y,yaw:heading,distance:guide.distance,walking:guide.walking};
+  }
   const from = rider.from;
   if (d<=0) {
     return {...from, distance:0, walking:false, yaw:Math.atan2(guide.x-from.x,from.y-guide.y)};
@@ -17,7 +42,7 @@ export function riderPose(trip, guide, rider) {
   // The first few metres bring people in from their different meeting spots.
   const mix = Math.min(1,d/3.5);
   const x=from.x+(p.x-from.x)*mix, y=from.y+(p.y-from.y)*mix;
-  const yaw = mix<1 || !guide.walking ? Math.atan2(guide.x-x,y-guide.y) : p.yaw;
+  const yaw = mix<1 || !guide.walking ? Math.atan2(guide.x-x,y-guide.y) : travelYaw(trip,d,p.yaw);
   return {x,y,yaw,distance:d,walking:guide.walking};
 }
 
@@ -50,8 +75,11 @@ export function expeditions({now,players,broadcast,spawn,life}) {
     }
     riders.delete(id);
     if (![...riders.values()].some(r=>r.guide===rider.guide)) {
-      const t=now();
-      life.released(walks.get(rider.guide).info,t,resolve(rider.guide,t));
+      const {info,trip}=walks.get(rider.guide);
+      // A sleeping room may only hear about the finish on the next event.
+      // Anchor the return to the shared end time, just as each viewer does.
+      const t=now(), end=info.start+trip.duration*1000;
+      life.released(info,Math.min(t,end),t>=end?trip.at(trip.duration):resolve(rider.guide,t));
       walks.delete(rider.guide);
     }
   }
@@ -87,10 +115,11 @@ export function expeditions({now,players,broadcast,spawn,life}) {
     const leader=resolve(guide);
     const nearby = Math.hypot(leader.x-player.x,leader.y-player.y);
     const free=[...riders.values()].every(r=>Math.hypot(r.from.x-player.x,r.from.y-player.y)>1);
-    const {x,y} = free && nearby<4.8 && nearby>1 ? player : spawn(leader,player);
     const taken=new Set([...riders.values()].filter(r=>r.guide===guide).map(r=>r.seat));
     let seat=0;
     while(taken.has(seat)) seat++;
+    const {x,y}=w.trip.approach ? w.trip.approach.at(queueGap(w.trip,guide,seat))
+      : free && nearby<4.8 && nearby>1 ? player : spawn(leader,player);
     riders.set(player.id,{id:player.id,guide,seat,from:{x,y}});
     publish();
     return null;

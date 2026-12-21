@@ -48,7 +48,7 @@ async function prepare(name,avatar,width,height) {
   await p.goto(base.href,{timeout:90000});
   await p.waitForSelector('#liveJoin[open]',{timeout:60000});
   await p.waitForSelector('#loading',{state:'detached'});
-  check(await p.locator('#liveFaces button').count()===6,'six playable characters');
+  check(await p.locator('#liveFaces button').count()===11,'eleven playable characters');
   await p.click('#liveFaces [data-id='+avatar+']');
   await p.click('#liveColors button:nth-child('+(avatar==='iris'?5:4)+')');
   await p.fill('#liveName',name);await p.evaluate(()=>document.activeElement?.blur());

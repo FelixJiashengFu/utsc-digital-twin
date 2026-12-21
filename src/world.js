@@ -724,7 +724,9 @@ export function buildTrees(data, T, keepFraction) {
     }
   }
   const c = new THREE.Color();
+  let season;
   function setSeason(doy) {
+    season = doy;
     for (const im of crowns) {
       im.userData.trees.forEach((t, k) => im.setColorAt(k, treeColor(t[3], doy, hash(t[4] * 13 + 1), c)));
       im.instanceColor.needsUpdate = true;
@@ -738,7 +740,14 @@ export function buildTrees(data, T, keepFraction) {
       t.lo.visible = !near;
     }
   }
-  return { group, setSeason, updateLOD, cutaway, count: n };
+  return {
+    group, setSeason, updateLOD, cutaway, count:n, keepFraction,
+    // Nearby instanced trees share the live season, ground colours and
+    // clearance shader. The ordinary terrain view doesn't load their assets.
+    get season() { return season; },
+    groundColor(kind) { return seasonGround(kind, season); },
+    bindCutaway(material) { material.onBeforeCompile = crownMat.onBeforeCompile; },
+  };
 }
 
 // ---------------------------------------------------------------- selection outline

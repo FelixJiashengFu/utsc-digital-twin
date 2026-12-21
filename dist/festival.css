@@ -1,0 +1,218 @@
+/* Campus Days concert tickets, bench, orders, photo booth and fun run */
+#liveHUD {--gold:#ffd696;--paper:#f8f3e8;--foam:#95f1d9;}
+#liveHUD #campusLifeTools {position:absolute;display:flex;align-items:center;gap:7px;left:var(--margin);top:calc(var(--margin) + 54px);}
+#liveHUD #campusLifeTools button {min-height:39px;background:var(--glass);border-radius:13px;font:620 14px var(--font);box-shadow:var(--shadow);}
+#liveHUD #campusLifeTools #dayOpen {color:#252b33;background:var(--gold);border-color:#ffdfa6;}
+#liveHUD #campusLifeTools button:hover {background:#2e4d64;}
+#liveHUD #campusLifeTools #dayOpen:hover {background:#ffe8bd;}
+#liveHUD:has(#liveRoster:not([hidden])) #campusLifeTools {display:none;}
+#liveHUD #dayPanel,#liveHUD #dayAlbum {padding:0;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;
+  width:min(830px,calc(100vw - 28px));max-width:96vw;max-height:calc(100dvh - 30px);border-radius:23px;
+  color:#ebf4ff;border:1px solid #b8d9f142;box-shadow:0 24px 100px #0008;background:#102539;scrollbar-width:thin; }
+#liveHUD dialog::backdrop {background:#04172991;backdrop-filter:blur(5px);}
+.day-head {padding:22px 24px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.day-head h2 {font-size:25px;margin:2px 0 0;letter-spacing:-.02em;font-weight:720;}
+.day-head small {font-size:12px;font-weight:600;color:#91e6d3;letter-spacing:.04em;}
+#liveHUD :is(#dayCancel,#dayAlbumClose) {width:34px;min-height:34px;border-radius:50%;background:#ffffff13;font-size:22px;padding:0;line-height:1;}
+#liveHUD :is(#dayCancel,#dayAlbumClose):hover {background:#ffffff2a;}
+.day-body {display:grid;grid-template-columns:248px minmax(0,1fr);gap:20px;padding:0 24px 24px;align-items:start;}
+#dayOptions {display:grid;gap:7px;align-content:start;}
+#liveHUD #dayOptions button {border-radius:15px;justify-content:flex-start;text-align:left;gap:12px;min-height:76px;padding:12px;background:#182f45;border-color:transparent;}
+#dayOptions button>svg {margin-left:auto;width:14px;color:#9cc3ce;}
+#dayOptions i {display:grid;place-items:center;width:38px;height:38px;flex:none;color:#9ce8de;background:#213f55;border-radius:12px;}
+#dayOptions [data-event=coffee] i {color:#ffc780;}
+#dayOptions [data-event=concert] i {color:#cbaeff;}
+#dayOptions [data-event=photo] i {color:#ffb4ab;}
+#dayOptions [data-event=run] i {color:#9fc9ff;}
+#dayOptions span {display:grid;gap:4px;}
+#dayOptions small {font-size:12px;font-weight:440;color:#b4cada;}
+#liveHUD #dayOptions button:hover {background:#24435c;}
+#liveHUD #dayOptions button[aria-pressed=true] {color:#edfffb;background:#1d434f;border-color:#80dccc;}
+#liveHUD #dayOptions button[aria-pressed=true] i {color:#0e2a3b;background:#93ead7;}
+#dayDetail {display:grid;gap:13px;min-width:0;}
+#eventPhoto {height:clamp(185px,30vh,252px);background-position:center 40%;background-size:cover;position:relative;
+  border-radius:16px;display:flex;flex-direction:column;justify-content:flex-end;padding:17px 20px;
+  box-shadow:inset 0 0 0 1px #fff2;background-color:#275d68;}
+#eventPhoto h3 {margin:3px 0 0;font-size:26px;letter-spacing:-.02em;color:white;text-shadow:0 1px 7px #06182980;}
+#eventPhoto small {color:var(--gold);font-size:13px;font-weight:680;text-shadow:0 1px 4px #061829;}
+#dayStory {color:#cadae8;margin:0;padding:0 3px;line-height:1.55;font-size:14px;}
+.day-peer {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;font-size:14px;font-weight:580;}
+#dayMate {min-width:0;width:100%;height:39px;border:1px solid #537188;border-radius:10px;padding:7px 10px;
+  font:14px var(--font);color:#eefaff;background:#0c2033;}
+#dayStatus:empty {display:none;}
+#dayStatus {color:#ffbf97;}
+#liveHUD #dayJoin {width:100%;background:var(--foam);color:#10293a;font-size:15px;font-weight:730;padding:12px;}
+#liveHUD #dayJoin:disabled {color:#cddeed;background:#354d62;cursor:wait;}
+#liveHUD #dayJoin:not(:disabled):hover {background:#bdffed;}
+#dayDrinks {display:flex;gap:8px;}
+#liveHUD #dayDrinks button {padding:9px 5px;font-size:13px;flex:1;border-radius:10px;}
+#liveHUD #dayDrinks button[aria-pressed=true] {background:#58422c;border-color:#ffce8e;}
+#dayDrinks button i {display:block;flex:none;width:12px;height:15px;clip-path:polygon(0 0,100% 0,85% 100%,15% 100%);
+  background:linear-gradient(white 0 20%,#db9963 20% 43%,#ffedcf 43% 78%,#d18a57 78%);}
+#dayDrinks button[data-drink=ice] i {background:linear-gradient(#d1f6ef 0 22%,#90563c 22% 47%,#83e3d0 47% 82%,#6c452e 82%);}
+#dayDrinks button[data-drink=cocoa] i {background:linear-gradient(#fff7e1 0 20%,#88463b 20% 43%,#ef9a9c 43% 82%,#955147 82%);}
+#liveHUD #dayNow {display:grid;gap:6px;background:#0b2035f0;box-shadow:var(--shadow);border:1px solid #ffffff25;border-radius:16px;
+  position:absolute;left:50%;top:var(--margin);transform:translateX(-50%);width:max-content;max-width:min(380px,calc(100vw - 2 * var(--margin)));
+  min-width:min(296px,100% - 24px);padding:11px 16px;color:white;}
+.day-main {display:flex;align-items:baseline;justify-content:space-between;gap:20px;}
+.day-main strong {font-size:15px;color:#97ebd6;}
+.day-main span {font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+#dayNow small {color:#c7d9ea;font-size:12px;font-weight:550;}
+.day-foot {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+#liveHUD #dayMore {cursor:pointer;pointer-events:auto;font-size:12px;color:var(--foam);border:0;
+  padding:3px 8px;min-height:25px;flex:none;border-radius:8px;margin-right:-3px;}
+#liveHUD #dayRanks {pointer-events:auto;width:min(518px,95vw);border-radius:22px;color:white;max-height:92dvh;background:#10263b;
+  border:1px solid #bfdfff35;box-shadow:0 20px 96px #0d192778;overflow-y:auto;overscroll-behavior:contain;padding:0;}
+#liveHUD #rankClose {padding:0;font-size:22px;border-radius:50%;width:38px;}
+.rank-table {margin:0 14px;max-height:57dvh;overflow:auto;scrollbar-width:thin;}
+#dayRanks table {width:100%;border-collapse:collapse;color:#f0f8fc;text-align:left;font:620 14px var(--font);
+  font-variant-numeric:tabular-nums;}
+#dayRanks :is(td,th) {padding:10px;border-bottom:1px solid #dce9ff1a;white-space:nowrap;}
+#dayRanks th {color:#c2d7e8;font-size:12px;position:sticky;top:0;background:#10263b;}
+#dayRanks :is(th,td):nth-child(n+3) {text-align:right;}
+#dayRanks td:first-child {color:#ffcf8b;text-align:center;}
+#dayRanks td:nth-child(2) {display:flex;align-items:center;gap:8px;}
+#dayRanks td img {width:32px;height:32px;border-radius:50%;}
+#dayRanks td span {max-width:min(25vw,118px);text-overflow:ellipsis;overflow:hidden;}
+#dayRanks em {font-size:11px;font-style:normal;}
+#dayRanks .rank-self {color:#a3ffe6;background:#21545382;}
+#dayRanks p {margin:14px 24px 23px;color:#b8d1df;font-size:13px;line-height:1.5;}
+@media(max-width:480px) {
+  .rank-table {margin:0 10px;}
+  #dayRanks :is(td,th) {padding:9px 4px;font-size:12px;}
+  #dayRanks td img {width:24px;height:24px;}
+  #dayRanks em {display:none;}
+  #dayRanks td span {max-width:18vw;}
+  #dayRanks td:nth-child(2) {gap:5px;}
+  #dayNow .day-foot small {font-size:11px;}
+}
+.day-meter {background:#ffffff25;height:4px;overflow:hidden;border-radius:6px;}
+.day-meter i {display:block;transform-origin:left center;width:100%;height:100%;background:var(--foam);}
+#dayNow[data-activity=coffee] .day-meter i {background:var(--gold);}
+#dayNow[data-activity=concert] .day-meter i {background:#dda5ff;}
+#dayNow[data-activity=run] .day-meter i {background:#a0bfff;}
+#dayDock {position:absolute;left:50%;bottom:var(--margin);transform:translateX(-50%);display:flex;justify-content:center;
+  gap:6px;align-items:center;pointer-events:auto;background:#0b2035f2;box-shadow:var(--shadow);border-radius:16px;padding:7px;
+  width:max-content;max-width:calc(100vw - 2 * var(--margin));flex-wrap:wrap;}
+#liveHUD #dayDock button {border-color:transparent;min-height:38px;padding:8px 11px;background:#20394f;white-space:nowrap;}
+#liveHUD #dayDock button:hover {background:#32556c;}
+#liveHUD #dayDock button.featured {background:var(--foam);color:#0e2438;}
+#liveHUD #dayDock button.featured:hover {background:#c3fff2;}
+#liveHUD #dayDock #dayClap {min-width:72px;}
+#liveHUD #dayDock #dayClap.beat {background:#efc7ff;box-shadow:0 0 0 3px #dda5ff4a;}
+#liveHUD #dayDock #dayLeave {background:#442f3b;color:#ffcfce;}
+#liveHUD #dayDock button:disabled {opacity:.55;cursor:default;}
+#liveHUD #dayNudge {position:absolute;top:calc(var(--margin) + 107px);left:var(--margin);
+  max-width:min(328px,calc(100% - 22px));padding:10px 14px;text-align:left;border-radius:12px;box-shadow:var(--shadow);
+  background:#0d253ced;border:1px solid #7ae3cc;}
+#dayNudge b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#dayNudge span {flex:none;color:#89ecd6;}
+#liveHUD .day-link {max-width:100%;background:#254255;color:var(--foam);font-size:12px;min-height:30px;text-align:left;overflow-wrap:anywhere;white-space:normal;}
+#liveHUD .event-line small {color:#f1cd9a;}
+#liveHUD.in-event :is(#liveHints,#liveStick,#liveOnTour,#liveOverhear,#liveWave,#liveDestBtn,#liveFollowing) {display:none!important;}
+#liveHUD.in-event #liveView {margin-left:auto;}
+#liveHUD.in-event #liveInfo,#liveHUD[data-activity=free] #liveInfo {bottom:calc(var(--margin) + 65px);}
+#liveHUD[data-activity=free] #liveHints {display:none;}
+#liveHUD #dayAlbum {width:min(950px,94vw);}
+.postcard {margin:0 22px;display:grid;place-items:center;background:#071a2b;}
+.postcard canvas {display:block;width:100%;height:auto;max-height:65dvh;object-fit:contain;}
+.day-download {padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.day-download small {color:#c8dcea;}
+#daySave {display:flex;flex:none;align-items:center;gap:9px;color:#0c2538;text-decoration:none;
+  padding:11px 18px;background:var(--foam);border-radius:12px;font-size:14px;font-weight:700;}
+/* Five hosts join the six guides, with the live scene staying in view. */
+#liveFaces {display:grid;grid-template-columns:repeat(6,37px);justify-content:center;gap:9px;}
+#liveFaces button {width:36px;height:36px;}
+#liveStyle {padding:14px 12px 20px;}
+#liveHUD #liveExperts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+#liveHUD #liveExperts button {flex-direction:row;justify-content:flex-start;padding:6px 4px 6px 7px;gap:6px;font-size:12px;}
+#liveHUD #liveExperts button img {width:26px;height:26px;}
+#liveHUD #liveExperts button:nth-child(n+7) {background:#382f36;}
+#liveHUD #liveExperts button[aria-pressed=true] {border-color:var(--person);background:#29495f;}
+@media (max-width:1200px) {
+  #liveHUD #dayNow {top:calc(var(--margin) + 54px);left:auto;right:var(--margin);transform:none;}
+  #liveHUD.in-event .live-actions {bottom:calc(var(--margin) + 70px);}
+  #liveHUD.in-event #liveChat {bottom:calc(var(--margin) + 69px);}
+}
+@media (max-width:880px),(max-height:580px){
+  #liveHUD #campusLifeTools {top:calc(var(--margin) + 48px);gap:5px;}
+  #liveHUD #campusLifeTools button {padding:6px 10px;min-height:37px;font-size:13px;border-radius:11px;}
+  #liveMapBtn span,#daySky span {display:none;}
+  #liveHUD:has(:is(#livePlan,#liveChat,#liveGuidePanel):not([hidden])) #campusLifeTools,
+  #liveHUD:has(:is(#liveRoster,#liveChat,#liveGuidePanel):not([hidden])) :is(#dayNow,#dayNudge) {display:none;}
+  #liveHUD.in-event #liveChat {bottom:auto;}
+  #liveHUD.in-event #liveInfo,#liveHUD[data-activity=free] #liveInfo {bottom:calc(var(--margin) + 100px);}
+  #liveHUD #dayDock {gap:4px;padding:5px;}
+  #liveHUD #dayDock button {font-size:13px;min-height:37px;padding:8px;}
+  #liveHUD #dayNow {top:calc(var(--margin) + 48px);}
+}
+@media(max-width:745px) {
+  #liveHUD #dayPanel {width:min(520px,96vw);max-height:96dvh;border-radius:18px;}
+  .day-head {padding:15px 16px 10px;gap:5px;}
+  .day-head h2 {font-size:21px;}
+  .day-head small {font-size:11px;}
+  .day-body {display:block;padding:0 15px 15px;}
+  #dayOptions {display:flex;overflow-x:auto;scrollbar-width:thin;gap:6px;padding-bottom:9px;}
+  #liveHUD #dayOptions button {gap:5px;padding:8px 10px;min-height:39px;font-size:13px;flex:none;border-radius:11px;}
+  #dayOptions button>svg,#dayOptions small {display:none;}
+  #dayOptions i {width:auto;height:auto;background:transparent;}
+  #liveHUD #dayOptions button[aria-pressed=true] i {background:transparent;color:#a3ffe5;}
+  #eventPhoto {height:clamp(120px,26dvh,210px);padding:13px;}
+  #eventPhoto h3 {font-size:22px;}
+  #dayDetail {gap:9px;}
+  #dayStory {font-size:13px;}
+  #dayMate {font-size:16px;}
+  #liveHUD #dayNow {top:calc(var(--margin) + 94px);left:50%;right:unset;transform:translateX(-50%);padding:9px 12px;}
+  #liveHUD #dayDock {border-radius:13px;}
+  #liveHUD #dayNudge {top:auto;bottom:160px;}
+  #dayNudge b {font-size:12px;}
+  #liveHUD.in-event .live-actions {bottom:calc(var(--margin) + 98px);}
+  #liveHUD.in-event #liveChat {max-height:calc(100dvh - 242px);}
+  #liveHUD.in-event #liveOnTour,#liveHUD.in-event #liveOverhear {display:none!important;}
+  #liveHUD .day-main {gap:10px;}
+  .postcard {margin:0 12px;}
+  .day-download {flex-direction:column;padding:12px 15px;}
+  .day-download small {text-align:center;}
+}
+@media (max-width:680px) {
+  #livePreview {width:56%;}
+  #liveStyle {width:44%;height:100%;gap:11px;align-items:flex-end;padding:18px 10px 20px 1px;}
+  #liveFaces {grid-template-columns:repeat(3,31px);gap:8px;align-content:center;}
+  #liveFaces button {width:31px;height:31px;}
+  #liveColors {height:87%;}
+  #liveColors button {width:18px;height:18px;}
+  #liveHUD.in-event #liveView span {display:none;}
+  #liveHUD #liveChat {max-height:calc(100dvh - 230px);}
+  #liveHUD[data-activity=free] #dayDock {bottom:160px;}
+}
+@media(max-width:385px),(max-height:645px) and (max-width:680px) {
+  #liveStyle {padding:24px 7px 6px 0;gap:9px;width:46%;}
+  #liveFaces {grid-template-columns:repeat(3,25px);gap:8px;}
+  #liveFaces button {width:25px;height:25px;}
+  #liveColors button {width:13px;height:13px;}
+  #liveHUD #dayDrinks button {font-size:11px;padding-inline:2px;}
+  #liveHUD #dayDock button {font-size:12px;}
+}
+@media(min-width:681px) and (max-width:768px) {
+  #liveFaces {grid-template-columns:repeat(6,31px);gap:6px;}
+  #liveFaces button {width:30px;height:30px;}
+}
+@media(max-height:500px){
+  #liveHUD #dayPanel {width:min(810px,97vw);max-height:95dvh;}
+  .day-body {display:grid;grid-template-columns:184px minmax(0,1fr);padding:0 15px 15px;gap:12px;}
+  #dayOptions {display:grid;gap:4px;overflow-x:visible;}
+  #liveHUD #dayOptions button {min-height:39px;font-size:12px;padding:5px 6px;gap:8px;}
+  #dayOptions small {display:none;}
+  #dayOptions i {width:26px;height:26px;}
+  #dayDetail {gap:8px;}
+  #eventPhoto {height:90px;}
+  #eventPhoto h3 {font-size:19px;}
+  .day-head {padding:11px 15px;}
+  .day-head h2 {font-size:18px;}
+  #dayStory {font-size:12px;}
+  #dayMate {height:32px;}
+  #liveHUD #dayNow {top:60px;right:10px;left:auto;transform:none;}
+  #liveHUD #dayDock {bottom:10px;}
+  #liveHUD.in-event .live-actions {bottom:68px;}
+  #liveHUD.in-event #liveChat {max-height:calc(100dvh - 135px);}
+}

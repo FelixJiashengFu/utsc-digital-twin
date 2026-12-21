@@ -151,8 +151,10 @@ export async function addCampusFurniture({scene,terrain,data,buildings,redraw}) 
     }
     group.add(cluster(name,items,library));
   }
-  furnitureColliders.splice(0,furnitureColliders.length,...colliders);
-  group.userData.colliders=furnitureColliders;
+  // The festival and stamp trail can finish their parallel loads first.
+  // Keep those collision circles when the original furniture is ready.
+  furnitureColliders.push(...colliders);
+  group.userData.colliders=colliders;
   scene.add(group);
   redraw();
   return group;

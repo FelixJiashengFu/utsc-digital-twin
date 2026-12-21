@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createRoom, LIVE_COLORS, LIVE_LIMIT } from '../src/live-protocol.js';
 import { liveBuildings, liveTours, makeTrip, homePose } from '../src/live-paths.js';
 import { elapsed, riderPose } from '../src/live-expeditions.js';
+import { campusLife } from '../src/campus-life.js';
 
 let now=1800000000000, serial=0;
 const room = () => createRoom({now:()=>now,id:()=>String(++serial)});
@@ -220,4 +221,69 @@ console.log('PASS · all 6 guides in full rooms, distinct visitor positions and 
   assert.equal(r.snapshot(a).ride,null);
   assert.ok(gap(r.snapshot(a).player,end)<.2);
   console.log('PASS · malformed attachment rejection and automatic completion without a client unboard');
+}
+
+{
+  // A guide can finish while the room is asleep. The local prediction
+  // and the next server message must reference the same end of the walk.
+  const r=room(),p=visitor(r,'Late return');
+  const stage=board(r,p,'mei',code('AC')), walk=stage.walks[0];
+  const trip=makeTrip(walk.guide,walk.destination),end=walk.start+trip.duration*1000;
+  const prediction=campusLife();
+  prediction.restore(stage.street,now);
+  prediction.released(walk,end,trip.at(trip.duration));
+  const resumed=room(),other=peer();
+  assert.ok(resumed.restore(other,copy(r.snapshot(p))));
+  now=Math.ceil(end)+12300;
+  assert.ok(send(resumed,other,{type:'unboard'}));
+  assert.equal(resumed.snapshot(other).ride,null);
+  const server=campusLife();
+  server.restore(resumed.snapshot(other).street,now);
+  for(const t of [now,now+2000,now+25000]) {
+    assert.deepEqual(server.at('mei',t),prediction.at('mei',t));
+  }
+  console.log('PASS · delayed return matches the predicted dismount after hibernation');
+}
+
+{
+  // Walk every overlapping stretch with a full group. Once in formation
+  // each person must pass the oncoming guide and every other visitor.
+  let turns=0, min=Infinity;
+  for(const {guide,id} of liveTours) {
+    const riders=Array.from({length:LIVE_LIMIT},(_,seat)=>({
+      guide,seat,from:homePose(guide),
+    }));
+    for(const destination of [id,...liveBuildings.map(b=>b.id)]) {
+      const trip=makeTrip(guide,destination);
+      for(const stop of trip.stops) {
+        if(!stop.turnaround) continue;
+        turns++;
+        let previous;
+        for(let d=stop.distance+.7;d<stop.distance+3.25;d+=.06) {
+          const {yaw}=riderPose(trip,trip.atDistance(d),riders[0]);
+          if(previous!==undefined) assert.ok(Math.cos(yaw-previous)>.98,'smooth walking turn');
+          previous=yaw;
+        }
+        const start=trip.approach && stop===trip.stops[0] ? 0 : stop.distance;
+        const end=Math.min(trip.length,stop.distance+23.5);
+        for(let d=start;d<=end;d+=.1) {
+          const leader=trip.atDistance(d),group=[leader];
+          for(const rider of riders) {
+            const p=riderPose(trip,leader,rider);
+            if(!trip.approach && p.distance<3.5) break;
+            for(const q of group) min=Math.min(min,gap(p,q));
+            group.push(p);
+          }
+        }
+        assert.ok(min>.60,guide+' '+destination+' compressed at a turn');
+      }
+      if(trip.approach) {
+        const head=trip.at(0),ready=trip.at(8);
+        for(const rider of riders) {
+          assert.ok(gap(riderPose(trip,head,rider),riderPose(trip,ready,rider))>2);
+        }
+      }
+    }
+  }
+  console.log('PASS · '+turns+' turnarounds · '+LIVE_LIMIT+' visitors · '+min.toFixed(2)+' m minimum passing distance');
 }

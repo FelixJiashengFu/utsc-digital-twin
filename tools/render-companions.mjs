@@ -4,6 +4,7 @@ import {writeFileSync} from 'node:fs';
 import {chromium} from 'playwright-core';
 import {browserOptions} from './browser.mjs';
 import {companions} from '../src/campus-people.js';
+import {hosts} from '../src/festival-people.js';
 const site=new URL(process.argv[2] || 'http://localhost:8642/');
 if (!['localhost','127.0.0.1'].includes(site.hostname)) throw Error('Use a local preview');
 const browser=await chromium.launch(browserOptions);
@@ -12,7 +13,7 @@ try {
   await page.route('**/portraits.html',r=>r.fulfill({contentType:'text/html',body:
     '<script type="importmap">'+JSON.stringify({imports:{three:'./vendor/three.module.min.js'}})+'</script>'}));
   await page.goto(new URL('portraits.html',site).href);
-  for(const {id} of companions) {
+  for(const {id} of process.argv.includes('--hosts')?hosts:companions) {
     const data=await page.evaluate(async id=>{
       const T=await import('three'), {actorFor}=await import('./guide-actors.js');
       const scene=new T.Scene(), camera=new T.PerspectiveCamera(24,1,.01,10);

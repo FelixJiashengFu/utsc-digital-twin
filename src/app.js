@@ -217,8 +217,9 @@ async function main() {
       if (walk.pick) { walk.pick = false; renderWalkbar(); }
     },
   };
-  guides = campusGuides(activities);
-  live = liveCampus({...activities,canvas,map:guides.map,privateChat:guides.privateChat,closePrivate:guides.close,fixtures:furnitureColliders});
+  guides = campusGuides({...activities,openEvent:(kind,friend)=>live?.openEvent(kind,friend)});
+  live = liveCampus({...activities,canvas,renderer,map:guides.map,privateChat:guides.privateChat,
+    closePrivate:guides.close,fixtures:furnitureColliders,updateSun,updateSeason,tick});
   // Keep the initial aerial map light. Load the detailed street furniture
   // on the first close-up, including walks and multiplayer visits.
   loadFurniture=()=>{

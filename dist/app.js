@@ -1,21 +1,21 @@
 // UTSC digital twin: loads the processed campus data, builds the scene and wires up the interface.
 import * as THREE from 'three';
-import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=551a6b60f8';
-import { TwinControls } from './controls.js?v=551a6b60f8';
-import { SkySystem, sunPosition, sunTimes } from './sky.js?v=551a6b60f8';
-import { LabelLayer } from './labels.js?v=551a6b60f8';
-import { STR, fmt } from './i18n.js?v=551a6b60f8';
-import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=551a6b60f8';
-import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=551a6b60f8';
-import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=551a6b60f8';
-import { catalogue, createDirectory } from './directory.js?v=551a6b60f8';
-import { bindProfile } from './profile.js?v=551a6b60f8';
-import { readLink, shareLink } from './share.js?v=551a6b60f8';
-import { campusGuides } from './guides.js?v=551a6b60f8';
-import { liveCampus } from './live.js?v=551a6b60f8';
-import { addCampusFurniture, furnitureColliders } from './furniture.js?v=551a6b60f8';
-import { streetView } from './street-view.js?v=551a6b60f8';
-import { addCommons } from './commons.js?v=551a6b60f8';
+import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=775537e84d';
+import { TwinControls } from './controls.js?v=775537e84d';
+import { SkySystem, sunPosition, sunTimes } from './sky.js?v=775537e84d';
+import { LabelLayer } from './labels.js?v=775537e84d';
+import { STR, fmt } from './i18n.js?v=775537e84d';
+import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=775537e84d';
+import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=775537e84d';
+import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=775537e84d';
+import { catalogue, createDirectory } from './directory.js?v=775537e84d';
+import { bindProfile } from './profile.js?v=775537e84d';
+import { readLink, shareLink } from './share.js?v=775537e84d';
+import { campusGuides } from './guides.js?v=775537e84d';
+import { liveCampus } from './live.js?v=775537e84d';
+import { addCampusFurniture, furnitureColliders } from './furniture.js?v=775537e84d';
+import { streetView } from './street-view.js?v=775537e84d';
+import { addCommons } from './commons.js?v=775537e84d';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -217,8 +217,9 @@ async function main() {
       if (walk.pick) { walk.pick = false; renderWalkbar(); }
     },
   };
-  guides = campusGuides(activities);
-  live = liveCampus({...activities,canvas,map:guides.map,privateChat:guides.privateChat,closePrivate:guides.close,fixtures:furnitureColliders});
+  guides = campusGuides({...activities,openEvent:(kind,friend)=>live?.openEvent(kind,friend)});
+  live = liveCampus({...activities,canvas,renderer,map:guides.map,privateChat:guides.privateChat,
+    closePrivate:guides.close,fixtures:furnitureColliders,updateSun,updateSeason,tick});
   // Keep the initial aerial map light. Load the detailed street furniture
   // on the first close-up, including walks and multiplayer visits.
   loadFurniture=()=>{

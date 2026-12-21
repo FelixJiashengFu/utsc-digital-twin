@@ -5,6 +5,7 @@ import { WalkNet } from '../src/routing.js';
 import { outdoorNet } from '../src/escort-path.js';
 import { homePose, liveBuildings, liveTours, makeTrip } from '../src/live-paths.js';
 import { createRoom, LIVE_COLORS, LIVE_LIMIT } from '../src/live-protocol.js';
+import { stampTour,stampStops } from '../src/trail-book.js';
 const data=JSON.parse(readFileSync(new URL('../data/campus.json',import.meta.url)));
 function decode(line) {
   let x=0,y=0;
@@ -16,6 +17,24 @@ const recs=data.buildings.map(b=>({outer:decode(b.o),holes:(b.h||[]).map(decode)
 const network=outdoorNet(new WalkNet(data),recs);
 const hub={x:-14.7,y:-30.7};
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const walls=recs.filter(r=>!r.skip).map(({outer})=>{
+  const x=outer.map(p=>p[0]),y=outer.map(p=>p[1]);
+  return {outer,x0:Math.min(...x)-.45,x1:Math.max(...x)+.45,y0:Math.min(...y)-.45,y1:Math.max(...y)+.45};
+});
+function clear({x,y}) {
+  for(const w of walls) {
+    if(x<w.x0 || x>w.x1 || y<w.y0 || y>w.y1) continue;
+    let inside=false;
+    for(let i=0,j=w.outer.length-1;i<w.outer.length;j=i++) {
+      const [a,b]=w.outer[j],[u,v]=w.outer[i], dx=u-a,dy=v-b;
+      if((b>y)!==(v>y) && x<a+(y-b)*dx/dy) inside=!inside;
+      const t=Math.min(1,Math.max(0,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));
+      if((x-a-t*dx)**2+(y-b-t*dy)**2<.45**2) return false;
+    }
+    if(inside) return false;
+  }
+  return true;
+}
 const guides=['mei','marcus','olivia','nora','eli','iris'];
 const homes=guides.map(homePose);
 assert.equal(liveBuildings.length,45);
@@ -80,6 +99,10 @@ function verify(id,destination,stops) {
     assert.ok(gap(pose,later)<1e-8);
     assert.ok(Math.cos(trip.at(stop.at+2).yaw-pose.yaw)<-.999,'turn toward followers');
     assert.ok(Math.cos(trip.at(stop.until).yaw-later.yaw)>.999,'face the next leg before departure');
+    if(destination===stampTour.id) {
+      assert.ok(gap(pose,stampStops.find(s=>s.id===stop.id))<.01);
+      continue;
+    }
     const b=liveBuildings.find(b=>b.id===stop.id);
     const record=data.info.findIndex(s=>s.id===b.id);
     const outer=recs[data.buildings.findIndex(r=>r.i===record)].outer;
@@ -93,19 +116,26 @@ function verify(id,destination,stops) {
     assert.ok(p.distance>=last.distance && p.distance-last.distance<=speed*.25+1e-8);
     assert.ok(gap(last,p)<=speed*.25+1e-7);
     assert.ok(gap(p,q)<1e-7);
-    // The first and last few metres join the roadside waiting position
-    // to the exact graph node. Every other sample must lie on a clear path.
-    if (p.distance>=approach && trip.length-p.distance>=approach) {
-      assert.ok(network.snap(p.x,p.y,.01),id+' '+destination+' off network at '+seconds);
-    } else {
-      assert.ok(gap(p,hub)<=approach+1e-7);
+    // Outside the short meeting-point connector, every ordinary sample
+    // must follow the centreline. Passing lanes near a U-turn stay within
+    // one metre of it and are checked against each actual building wall.
+    if(!network.snap(p.x,p.y,.01)) {
+      const connector=Math.min(p.distance,trip.length-p.distance)<approach && gap(p,home)<=approach;
+      const turning=trip.stops.some(s=>s.turnaround && Math.abs(s.distance-p.distance)<18);
+      assert.ok(connector || (turning && network.snap(p.x,p.y,1)),id+' '+destination+' off path at '+seconds);
+      assert.ok(clear(p),id+' '+destination+' too close to wall at '+seconds);
     }
     points++;
     last=p;
   }
   assert.deepEqual(trip.at(8),makeTrip(id,destination).at(8));
+  if(trip.approach) for(let d=0;d<23.2;d+=.1) {
+    const p=trip.approach.at(d);
+    assert.ok(clear(p) && network.snap(p.x,p.y,2.8),id+' formation at '+d);
+  }
   tested++;
 }
 for (const {id,guide,stops} of liveTours) verify(guide,id,stops);
 for (const g of guides) for (const b of liveBuildings) verify(g,b.id,[b.id]);
+for(const g of guides) verify(g,stampTour.id,stampStops.map(s=>s.id));
 console.log('PASS · '+tested+' live walks, '+points+' timed poses, 45 buildings, '+LIVE_LIMIT+' arrival clearances');

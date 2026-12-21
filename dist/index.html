@@ -7,11 +7,14 @@
 <meta name="description" content="A 3D digital twin of the University of Toronto Scarborough campus (October 2026): lidar terrain, every building, live sun and weather. English / 中文.">
 <meta name="theme-color" content="#0f1726">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1726'/%3E%3Cpath d='M12 44 L24 30 L34 38 L46 22 L52 28 L52 48 L12 48Z' fill='%236cb6ff'/%3E%3Crect x='18' y='18' width='10' height='14' fill='%23f2c14e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=551a6b60f8">
-<link rel="stylesheet" href="guides.css?v=551a6b60f8">
-<link rel="stylesheet" href="live.css?v=551a6b60f8">
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js?v=551a6b60f8" } }</script>
-<script type="module" src="app.js?v=551a6b60f8"></script>
+<link rel="stylesheet" href="styles.css?v=775537e84d">
+<link rel="stylesheet" href="guides.css?v=775537e84d">
+<link rel="stylesheet" href="live.css?v=775537e84d">
+<link rel="stylesheet" href="festival.css?v=775537e84d">
+<link rel="stylesheet" href="live-radar.css?v=775537e84d">
+<link rel="stylesheet" href="trail.css?v=775537e84d">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js?v=775537e84d" } }</script>
+<script type="module" src="app.js?v=775537e84d"></script>
 </head>
 <body data-dock="">
 
@@ -360,20 +363,59 @@
       <label><span data-live="year"></span><input id="liveYear" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="2026"></label>
       <label><span data-live="major"></span><input id="liveMajor" type="text" maxlength="40" data-live-ph="majorHint"></label>
     </div>
-    <label><span data-live="room"></span>
-      <select id="liveRoom">
-        <option value="campus" data-live="lobby"></option>
-        <option value="new" data-live="create"></option>
-        <option value="invite" hidden data-live="invited"></option>
-      </select>
-    </label>
+    <div class="live-fields live-outfit">
+      <label><span data-live="room"></span>
+        <select id="liveRoom">
+          <option value="campus" data-live="lobby"></option>
+          <option value="new" data-live="create"></option>
+          <option value="invite" hidden data-live="invited"></option>
+        </select>
+      </label>
+      <label><span data-live="gear"></span><select id="liveWear"></select></label>
+    </div>
     <p id="liveDisclosure"></p>
     <div id="liveError" role="alert" hidden></div>
     <button id="liveEnter" type="submit" data-live="enter"></button>
   </form>
 </dialog>
 <section id="liveHUD" hidden tabindex="-1">
+  <button id="liveRestore" type="button" data-live-title="restoreView" hidden>
+    <svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
   <div id="liveTags" aria-hidden="true"></div>
+  <div id="campusLifeTools">
+    <button type="button" id="dayOpen" aria-haspopup="dialog" aria-controls="dayPanel">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v2m0 3v2m0 3v2"/></svg>
+      <span data-live="activities"></span>
+    </button>
+    <button type="button" id="liveMapBtn" data-live-title="mapNow">
+      <svg viewBox="0 0 24 24"><path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2zm7-2v16m6-14v16"/></svg>
+      <span data-live="mapNow"></span>
+    </button>
+    <button type="button" id="trailOpen" aria-haspopup="dialog" aria-controls="trailBook" data-live-title="passport">
+      <svg viewBox="0 0 24 24"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 17h15M11.5 6l1.3 2.4 2.7.5-1.9 2 .3 2.6-2.4-1.2-2.4 1.2.3-2.6-1.9-2 2.7-.5z"/></svg>
+      <span data-live="passport"></span><b id="trailCount">0/4</b>
+    </button>
+    <button type="button" id="daySky"></button>
+    <button type="button" id="daySeason" data-live-title="season" aria-controls="seasonPanel" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><path d="M4 15C1 3 16 7 21 3c1 17-10 19-15 15M3 21 16 10M9 15v-4m3 1h4"/></svg>
+      <span data-live="season"></span>
+    </button>
+  </div>
+  <dialog id="seasonPanel" aria-labelledby="seasonTitle"></dialog>
+  <section id="dayNow" hidden aria-live="off">
+    <div class="day-main"><strong></strong><span></span></div>
+    <div class="day-meter"><i></i></div>
+    <div class="day-foot"><small></small><button id="dayMore" type="button" hidden></button></div>
+  </section>
+  <dialog id="dayRanks" aria-labelledby="rankingTitle"></dialog>
+  <div id="dayDock" hidden></div>
+  <button id="dayNudge" type="button" hidden></button>
+  <dialog id="dayPanel" aria-labelledby="dayTitle"></dialog>
+  <dialog id="dayAlbum" aria-label="Photo"></dialog>
+  <dialog id="trailBook" aria-labelledby="trailTitle"></dialog>
+  <dialog id="liveReactions" aria-labelledby="reactionsTitle"></dialog>
+  <div id="fiveOffer" hidden role="status"></div>
   <div class="live-top">
     <button type="button" id="liveRosterBtn" aria-controls="liveRoster" aria-expanded="false">
       <i></i><span id="liveRoomLabel"></span><b id="liveCount"></b>
@@ -402,6 +444,7 @@
   </form>
   <aside id="liveRoster" hidden>
     <div class="live-bar"><b data-live="online"></b><button type="button" id="liveRosterClose" data-live-title="close">×</button></div>
+    <label class="live-change"><span data-live="gear"></span><select id="liveChange"></select></label>
     <div id="liveList"></div>
     <small data-live="unverified"></small>
   </aside>
@@ -428,6 +471,10 @@
     <button type="button" id="liveGuideBtn" data-live-title="guides" aria-controls="liveGuidePanel" aria-expanded="false">
       <svg viewBox="0 0 24 24"><path d="m11 3 2.8 6.2L20 12l-6.2 2.8L11 21l-2.8-6.2L2 12l6.2-2.8zM20 2v5m-2.5-2.5h5"/></svg>
       <span data-live="guides"></span>
+    </button>
+    <button type="button" id="reactionsBtn" data-live-title="react" aria-controls="liveReactions" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 14q4 6 8 0M9 8.5v1M15 8.5v1"/></svg>
+      <span data-live="react"></span>
     </button>
     <button type="button" id="liveWave" data-live-title="wave">
       <svg viewBox="0 0 24 24"><path d="m7 13-4-6a1.35 1.35 0 0 1 2-1.7L10 11 6 4a1.28 1.28 0 0 1 2.3-1.1L13 10l-2.5-6a1.25 1.25 0 1 1 2.3-1l3.5 8-1.1-4a1.25 1.25 0 1 1 2.4-.6l2.2 7A6.4 6.4 0 0 1 8 19l-4.5-4.8c-1.1-1.3.3-3 1.8-2.2L9 15M2 18l2 3M19 2l3 3"/></svg>

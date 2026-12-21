@@ -15,7 +15,7 @@ with local three.js assets. Campus geometry is a snapshot from **October 2026**.
 [**Start a group**](https://felixjiashengfu.github.io/utsc-digital-twin/?join=new) ·
 [**新建小组**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&join=new)
 
-Select **Join live campus**, choose one of **six playable avatars**, an outfit colour and a nickname,
+Select **Join live campus**, choose one of **11 playable avatars**, a colour, an optional accessory and a nickname,
 then choose **Enter campus**. Meet friends near the Student Centre. Walk with **WASD** or the phone
 joystick and drag to look around. To lead friends to class, choose **Walk to a building**.
 Friends can open **Here now** and select **Walk together** beside your name.
@@ -24,12 +24,32 @@ Each room holds up to **20 visitors**. **Anyone with the group link can join.** 
 **Invite** inside the room to copy its link. Class year and major are optional and unverified.
 The room shares your profile, virtual position and messages. Joining needs no GPS or model key.
 
-点「多人校园」，从 **6 个可控形象**中选一个，设置衣服颜色和昵称。点「进入校园」，在学生中心旁和朋友碰面。
+点「多人校园」，从 **11 个可控形象**中选一个，设置衣服颜色、配饰和昵称。点「进入校园」，在学生中心旁和朋友碰面。
 用 WASD 或手机摇杆走动，拖动转向。一人点「去教学楼」选目的地，其他人点在线人数，选领路人旁的「一起走」跟上。
 每间最多 **20 人**。进组后点「邀请朋友」复制房间链接，**拿到链接的人都能加入**。
 毕业年份和专业选填，身份未经核验。房间内可见你的资料、虚拟位置和发言，加入无需定位或模型密钥。
 
-![A guide welcomes visitors at the Student Centre · 向导在学生中心迎接新访客](docs/live-welcome.png)
+### Campus Days · 校园活动
+
+[**Join the concert**](https://felixjiashengfu.github.io/utsc-digital-twin/?join=campus&activity=concert) ·
+[**约同学喝咖啡**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&join=campus&activity=coffee) ·
+[**Four corners stamp walk**](https://felixjiashengfu.github.io/utsc-digital-twin/?join=campus&activity=trail) ·
+[**和校友集章**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&join=campus&activity=trail)
+
+Ask `@Mei Grab coffee with me?` in Room chat. Choose a drink and invite a friend to the benches.
+Try a high five with a nearby visitor, join the band on the lawn, race a lap or save a reunion
+picture. The **Live map** shows people, activities and the four stamp stops. You can change the
+season on your screen. [Activities, photos and multiplayer tests](docs/campus-days.md)
+
+在房间里问 `@Mei 一起去喝咖啡吧`，点回复下方的活动，领好饮品去长椅边聊天。
+你还可以和附近的朋友击掌，跟着现场乐队拍手，参加欢乐跑，或保存一张多人合影。
+打开「实时地图」可找人、找活动和四处集章景点。点「四季」切换个人场景。
+[活动玩法、合影与多人测试](docs/campus-days.md)
+
+![Two visitors and their guides at the photo steps · 两位访客和向导在枫叶合影台留念](docs/campus-postcard.webp)
+
+These free virtual activities and illustrative scenery are part of this unofficial project.
+这些活动、饮品和场景都是非官方的虚拟体验。
 
 ### Meet a guide on the path · 在路上偶遇向导
 
@@ -79,7 +99,7 @@ patio tables, club boards and carbon sculptures are fictional additions to the m
 ## Meet the guides · 校园数字人
 
 The standalone map has three guides, Mei, Marcus and Olivia. [Join the live campus](docs/live.md)
-to meet all six. 单人地图可与 Mei、Marcus 和 Olivia 互动，进入[多人校园](docs/live.md)可遇见全部六位向导。
+to meet six walking guides and five event hosts. 单人地图可与 Mei、Marcus 和 Olivia 互动，进入[多人校园](docs/live.md)可遇见六位向导和五位活动伙伴。
 
 [**Walk to IC with Mei**](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=mei&walk=IC) ·
 [**跟 Marcus 去 EV**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=marcus&walk=EV) ·
@@ -288,7 +308,7 @@ During a guided walk, press **Space** with the scene focused to pause or resume.
 - Building codes from the UTSC campus map (v18, 2024); the facts in `tools/curated.mjs` list their sources.
 - Live weather from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 - three.js © three.js authors, MIT licence (`src/vendor/THREE-LICENSE.txt`).
-- The six live campus characters use three rigs from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
+- The eleven playable characters use three rigs from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
   and motion capture via [Avatar Studio](https://github.com/memoriesrohit/avatar-studio/tree/2fd9ec82fbe1613d40ae38aadcca3f410725f740).
   Both are MIT licensed. See [notices and source models](src/guides/LICENSE.txt).
   The guide portraits are renders of those rigs. Their backgrounds are views of this campus model.

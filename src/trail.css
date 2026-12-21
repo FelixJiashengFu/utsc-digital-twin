@@ -1,0 +1,177 @@
+/* Room identity and stamp book */
+.live-fields.live-outfit {grid-template-columns:1fr 1fr;}
+.live-fields {align-items:end;}
+@media(max-width:410px) {
+  #liveProfile .live-fields {gap:8px;}
+  #liveProfile .live-outfit select {font-size:14px;padding-inline:6px 2px;}
+  #liveProfile .live-fields label {font-size:12px;}
+  :lang(en) #liveProfile .live-fields:not(.live-outfit) {grid-template-columns:1.14fr .86fr;}
+}
+@media(max-height:590px) and (max-width:410px) {
+  #liveJoin[open] .live-model {height:155px;}
+  #liveJoin #liveProfile {padding:10px 12px;}
+  #liveProfile #liveDisclosure {margin:8px 0;line-height:1.4;}
+  #liveProfile #liveEnter {padding:10px;}
+  #liveProfile label {margin-top:7px;}
+}
+#liveProfile .live-outfit label {min-width:0;}
+#liveProfile .live-outfit select {width:100%;min-width:0;text-overflow:ellipsis;}
+#liveHUD .live-change {display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:1px solid #ffffff18;
+  padding:8px 15px;font-size:13px;color:#d9eafa;}
+#liveChange,#trailLeader {color-scheme:dark;color:#fff;border:1px solid #bddfff44;border-radius:9px;background:#122d45;
+  min-height:35px;padding:3px 25px 3px 9px;font:inherit;max-width:64%;}
+#liveHUD #trailOpen b {font-size:11px;color:#a9eddb;font-weight:700;font-variant-numeric:tabular-nums;}
+#liveHUD #trailOpen.complete b {color:#ffdba6;}
+#liveHUD #trailOpen.collected {background:#1b715e;border-color:#8fffc4;}
+#liveHUD #daySeason.is-season {background:#285047;color:#b2f6d3;}
+#liveHUD #seasonPanel {padding:0;width:min(544px,94vw);max-height:94dvh;pointer-events:auto;overscroll-behavior:contain;
+  overflow-y:auto;background:#10263b;color:#f5faff;border:1px solid #ffffff33;border-radius:22px;box-shadow:0 24px 96px #06152398;}
+#liveHUD #seasonClose {border-radius:50%;font-size:22px;width:38px;padding:0;}
+#seasonPanel p {margin:16px 20px;color:#cfdeec;font-size:13px;line-height:1.5;}
+.season-grid {display:grid;gap:10px;grid-template-columns:1fr 1fr;margin:0 20px;}
+#liveHUD .season-grid button {min-height:135px;position:relative;overflow:hidden;flex-direction:column;align-items:flex-start;
+  justify-content:flex-end;gap:4px;text-align:left;color:#fff;border-radius:15px;background:linear-gradient(#0c233700 15%,#071d32e8),var(--photo) center/cover;
+  padding:13px;border:2px solid #a4c1dc33;}
+#liveHUD .season-grid button:hover,#liveHUD .season-grid button[aria-pressed=true] {border-color:#98f3dc;}
+.season-grid span {font-size:17px;font-weight:700;}
+.season-grid small {font-weight:500;font-variant-numeric:tabular-nums;color:#fbffdf;}
+#seasonPanel footer {display:flex;flex-wrap:wrap;gap:9px;margin:0 20px 20px;}
+#liveHUD #seasonReset {background:#97efd9;color:#0b373a;flex:auto;min-height:43px;}
+#liveHUD #seasonClean {flex:auto;color:#b7fff6;min-height:43px;}
+#liveHUD.immersed > :not(#liveRestore,dialog,#fiveOffer) {display:none!important;}
+#liveHUD #liveRestore {position:absolute;top:var(--margin);right:var(--margin);height:42px;width:42px;
+  padding:7px;background:#08182794;opacity:.63;border-radius:50%;}
+#liveHUD #liveRestore:hover,#liveHUD #liveRestore:focus-visible {opacity:1;}
+@media(max-width:1390px) {
+  #daySeason span {display:none;}
+}
+@media(max-width:520px) {
+  .season-grid {margin:0 13px;gap:7px;}
+  #liveHUD .season-grid button {padding:9px;min-height:119px;}
+  .season-grid span {font-size:14px;}
+  .season-grid small {font-size:11px;}
+}
+@media(max-width:355px) {
+  #liveHUD #dayOpen span {font-size:11px;}
+  #liveHUD #campusLifeTools #daySeason {padding-inline:5px;}
+}
+#liveHUD #trailBook {width:min(716px,95vw);max-height:94dvh;pointer-events:auto;overflow-y:auto;overscroll-behavior:contain;
+  color:#fbfdff;background:#10263b;border:1px solid #f1fcff33;padding:22px 24px;border-radius:23px;box-shadow:0 22px 80px #04142391;}
+#trailBook::backdrop {background:#03182b91;backdrop-filter:blur(7px);}
+#trailBook .trail-heading,#trailBook header,.trail-meta,.trail-guide {display:flex;justify-content:space-between;align-items:center;gap:12px;}
+#trailBook .trail-heading small {letter-spacing:.175em;font-size:11px;font-weight:740;color:#91efdc;}
+#trailBook h2 {font-size:25px;letter-spacing:-.025em;margin:4px 0;}
+#trailBook p {font-size:14px;line-height:1.55;margin:7px 0 16px;color:#cdd9ed;text-wrap:pretty;}
+#liveHUD #trailClose {width:38px;border-radius:50%;font-size:22px;padding:0;}
+#trailBook .stamp-paper {color:#172f47;border-radius:15px;padding:16px;background-color:#f9f3e4;
+  background-image:radial-gradient(#c5b8aa4a .8px,transparent 1px);background-size:11px 11px;}
+#trailBook header {font-weight:700;margin-bottom:14px;font-size:14px;}
+#trailTeam {font-size:12px;color:#475b69;font-weight:610;}
+#trailBook .stamp-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;}
+#liveHUD #trailBook .stamp-grid button {min-height:154px;position:relative;flex-direction:column;align-items:center;gap:6px;
+  border:1px dashed #99a3a6;background:#fff8ebc9;color:#243c50;padding:11px 4px;line-height:1.2;}
+#liveHUD #trailBook .stamp-grid button:hover {background:#fff;}
+#liveHUD #trailBook .stamp-grid button[aria-pressed="true"] {border:1px solid #175a5a;
+  box-shadow:0 0 0 1px #175a5a;background:#fffdf5;}
+#trailBook .stamp-grid i {width:72px;aspect-ratio:1;display:grid;place-items:center;outline:1px dashed #b2aba3;outline-offset:-6px;
+  border:2px solid #b3b6b2;border-radius:50%;color:#8c9596;transform:rotate(-9deg);margin-bottom:3px;}
+#trailBook .stamp-grid button:nth-child(even) i {transform:rotate(9deg);}
+#trailBook .stamp-grid em {font-size:11px;position:absolute;left:8px;top:8px;color:#62717c;font-style:normal;}
+#trailBook .stamp-grid b {max-width:100%;font-size:13px;text-wrap:balance;}
+#trailBook .stamp-grid small {color:#485560;font-size:12px;}
+#liveHUD #trailBook .stamp-grid svg {width:56%;height:56%;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+#trailBook .stamp-grid .inked i {border-color:#20384e;outline-color:#20384e;background:var(--seal);color:#20384e;}
+#trailBook .stamp-grid .inked small {color:#13745d;font-weight:750;}
+#liveHUD #trailTo {width:100%;margin-top:13px;background:#163a53;color:white;min-height:42px;}
+#liveHUD #trailTo:hover {background:#1c5064;}
+#trailBook .trail-guide {margin:18px 0 11px;align-items:stretch;}
+#trailBook .trail-guide label {display:flex;align-items:center;justify-content:space-between;gap:8px;width:45%;font-size:13px;}
+#trailLeader {flex:1;font-size:15px;min-height:42px;max-width:74%;min-width:0;}
+#liveHUD :is(#trailStart,#trailSave) {background:#96efd9;color:#0c3537;flex:1;min-height:42px;}
+#liveHUD #trailSave {display:flex;width:100%;background:#ffd596;margin-top:15px;}
+#trailBook button:disabled {opacity:.5;cursor:default;}
+#trailBook .trail-meta {font-size:12px;color:#becee1;flex-wrap:wrap;gap:5px;}
+@media(max-width:1220px) {
+  #trailOpen span {display:none;}
+}
+@media(max-width:970px),(max-height:580px) {
+  #liveMapBtn span,#daySky span {display:none;}
+}
+@media(max-width:760px) {
+  #liveHUD #liveOnTour {top:calc(var(--margin) + 96px);}
+}
+@media(max-width:600px) {
+  #liveHUD #trailBook {padding:16px;border-radius:17px;}
+  #trailBook .stamp-grid {grid-template-columns:repeat(2,1fr);gap:9px;}
+  #trailBook header {font-size:13px;}
+  #trailBook .stamp-paper {padding:13px;}
+  #liveHUD #trailBook .stamp-grid button {min-height:124px;gap:4px;}
+  #trailBook .stamp-grid i {width:58px;}
+  #trailBook .stamp-grid b {font-size:12px;}
+  #trailBook .trail-guide {gap:8px;margin-top:12px;}
+  #trailBook .trail-guide label {justify-content:center;}
+  #trailBook .trail-meta {font-size:11px;}
+  #trailLeader {font-size:14px;padding:4px;max-width:100%;}
+  #trailBook p {font-size:13px;margin-bottom:11px;}
+}
+@media(max-width:380px) {
+  #liveHUD #campusLifeTools button {padding:6px 8px;gap:4px;}
+  #liveHUD #trailBook {padding:12px;}
+  #trailBook .stamp-grid i {width:50px;}
+  #trailBook .stamp-grid em {font-size:10px;left:4px;top:4px;}
+  #liveHUD #trailBook .stamp-grid button {min-height:105px;padding:7px 3px;}
+  #trailBook .trail-guide label {font-size:12px;gap:4px;}
+  #trailLeader {font-size:12px;}
+}
+@media(max-height:500px) and (min-width:610px) {
+  #liveHUD #liveOnTour {top:55px;left:auto;right:var(--margin);transform:none;}
+}
+
+/* These gestures have no chat or voice dependency. */
+#liveHUD.in-event #reactionsBtn {display:none;}
+#liveHUD.pairing :is(#liveOverhear,#liveHints) {display:none!important;}
+@media(max-width:640px) and (min-height:501px) {
+  #liveHUD #liveOverhear {bottom:calc(var(--margin) + 188px);}
+  #liveHUD:not(.in-event) #liveInfo {bottom:calc(var(--margin) + 188px);}
+  #liveHUD:has(#liveFollowing:not([hidden]),#liveTrip:not([hidden]),#liveToast:not([hidden])) #liveOverhear {bottom:calc(var(--margin) + 238px);}
+}
+@media(max-width:750px) {
+  #liveHUD:not(.in-event):has(:is(#liveChat,#liveRoster):not([hidden])) :is(#reactionsBtn,#liveWave) {display:none;}
+}
+@media(min-width:641px) and (max-width:1050px) {
+  #reactionsBtn span,#liveWave span {display:none;}
+}
+#liveHUD #liveReactions {width:min(446px,95vw);max-height:91dvh;overflow-y:auto;overscroll-behavior:contain;
+  background:#10263b;color:#f5faff;border:1px solid #d6faff33;border-radius:22px;padding:17px;pointer-events:auto;
+  box-shadow:0 24px 96px #06152397;}
+#liveReactions::backdrop {background:#04142092;backdrop-filter:blur(6px);}
+#liveReactions header {display:flex;align-items:center;justify-content:space-between;font-size:20px;}
+#liveHUD #liveReactions header button {border-radius:50%;font-size:22px;width:38px;padding:0;}
+.solo-actions {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:16px 0 20px;}
+#liveHUD .solo-actions button {flex-direction:column;gap:3px;min-height:76px;font-size:13px;padding:5px;}
+#liveHUD .solo-actions i {font:normal 25px/1.4 'Segoe UI Emoji',sans-serif;color:#ffdea6;}
+#liveReactions h3 {font:700 13px var(--font);letter-spacing:.04em;margin-bottom:9px;color:#b7cde0;}
+#liveReactions p {font-size:14px;color:#dfebfa;margin:8px 0 2px;}
+.nearby-friends {display:flex;flex-direction:column;gap:5px;}
+#liveHUD .nearby-friends button {justify-content:flex-start;min-height:46px;gap:11px;}
+.nearby-friends b {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nearby-friends small {color:#bed2e5;white-space:nowrap;}
+.nearby-friends span {margin-left:auto;color:#8af1d5;white-space:nowrap;}
+#liveHUD #fiveOffer {position:absolute;display:flex;z-index:6;pointer-events:auto;margin:auto;top:24%;
+  left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;align-items:center;padding:10px 11px 10px 16px;
+  gap:8px;border-radius:17px;background:#10273afc;box-shadow:var(--shadow);border:1px solid #d2ffef54;}
+#fiveOffer b {font-size:14px;overflow-wrap:anywhere;}
+#liveHUD #fiveOffer button {flex:none;}
+#liveHUD #fiveOffer .accept-five {background:#91edd7;color:#123532;}
+@media(max-width:490px) {
+  #liveHUD #liveReactions {padding:13px;}
+  #liveHUD .solo-actions button {font-size:12px;}
+  #liveHUD .live-social button {font-size:11px;padding:5px;}
+  #liveHUD #fiveOffer {flex-wrap:wrap;justify-content:center;}
+  #fiveOffer b {width:100%;text-align:center;}
+}
+@media (max-height:570px) and (max-width:640px) {
+  #liveHUD .live-actions {gap:4px;}
+  #liveHUD .live-actions button {min-height:36px;padding:6px 9px;}
+  #liveHUD .live-actions :is(#reactionsBtn,#liveWave) span {display:none;}
+}

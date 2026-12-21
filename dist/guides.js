@@ -1,10 +1,12 @@
-import { guides, guideContext, findPlaces, placeLabel } from './guidebook.js?v=551a6b60f8';
-import { actorFor, guideAsset, mapActors, portraitStage } from './guide-actors.js?v=551a6b60f8';
-import { defaultConnection, modelError, modelSettings } from './guide-settings.js?v=551a6b60f8';
-import { askModel } from './guide-api.js?v=551a6b60f8';
-import { words } from './guide-copy.js?v=551a6b60f8';
-import { createOutings } from './guide-outing.js?v=551a6b60f8';
-import { liveCast,companions,personById } from './campus-people.js?v=551a6b60f8';
+import { guides, guideContext, findPlaces, placeLabel } from './guidebook.js?v=775537e84d';
+import { actorFor, guideAsset, mapActors, portraitStage } from './guide-actors.js?v=775537e84d';
+import { defaultConnection, modelError, modelSettings } from './guide-settings.js?v=775537e84d';
+import { askModel } from './guide-api.js?v=775537e84d';
+import { words } from './guide-copy.js?v=775537e84d';
+import { createOutings } from './guide-outing.js?v=775537e84d';
+import { allPeople,personById } from './campus-people.js?v=775537e84d';
+import { activityReply } from './campus-conversation.js?v=775537e84d';
+import { events } from './festival-copy.js?v=775537e84d';
 
 const $ = selector => document.querySelector(selector);
 function element(tag, cls, text) {
@@ -24,7 +26,7 @@ export function campusGuides(options) {
   const strings = () => words[state.lang];
   const dialog = $('#guideDialog'), launch = $('#guideBtn'), chat = $('#guideLog'), input = $('#guideInput');
   const notice = $('#guideNotice'), audio = $('#guideAudio'), poster = $('#guidePoster'), portrait = $('#guidePortrait');
-  const sessions = new Map(liveCast.map(g => [g.id, {config:defaultConnection(), entries:[], draft:''}]));
+  const sessions = new Map(allPeople.map(g => [g.id, {config:defaultConnection(), entries:[], draft:''}]));
   let guide = guides[0], stage, pending, voice, readAloud = false, gestureTimer, portraitTicket = 0;
   const session = () => sessions.get(guide.id);
   const inRoom = () => document.body.classList.contains('live-active');
@@ -103,7 +105,7 @@ export function campusGuides(options) {
     label.el.style.setProperty('--person',g.color);
     label.el.setAttribute('aria-haspopup','dialog');
   }
-  for (const g of companions) {
+  for (const g of allPeople.slice(guides.length)) {
     const button=element('button','live-only-person');
     button.type='button';
     button.dataset.guideId=g.id;
@@ -188,9 +190,20 @@ export function campusGuides(options) {
     soundButton();
     if (dialog.open) renderHistory();
   }
-  function addEntry({ role, text, targets = [], error }) {
+  function addEntry({ role, text, targets = [], error, activity }) {
     const row = element('div', 'guide-entry ' + role);
     row.append(element('div','guide-bubble',text));
+    if(inRoom() && !error && activity && options.openEvent) {
+      const label=events[activity]?.[state.lang][0] || (state.lang==='zh'?'校园集章':'Stamps');
+      const link=element('button','guide-route');
+      link.type='button';link.dataset.activity=activity;
+      link.append(element('span','',label),element('b','','→'));
+      link.onclick=()=>{
+        const friend=guide.venue?'':guide.id;
+        close();options.openEvent(activity,friend);
+      };
+      row.append(link);
+    }
     for (const p of inRoom()?[]:targets) {
       const link = element('button','guide-route');
       link.type = 'button';
@@ -225,7 +238,12 @@ export function campusGuides(options) {
     addEntry({role:'assistant intro',text:guide.hello[state.lang]});
     if (!entries.length && !pending) {
       const prompts = element('div','guide-prompts');
-      for (const prompt of guide.questions[state.lang]) {
+      const suggestions=guide.questions[state.lang].slice();
+      if(inRoom() && guide.venue) {
+        const activityPrompts={coffee:'Coffee cart',concert:'Join the concert',bench:'Take a seat on the bench',photo:'Group photo',run:'Join the fun run'};
+        suggestions[0]=state.lang==='zh'?events[guide.venue].zh[0]:activityPrompts[guide.venue];
+      }
+      for (const prompt of suggestions) {
         const button = element('button','',prompt);
         button.type = 'button';
         button.onclick = () => send(prompt);
@@ -285,6 +303,14 @@ export function campusGuides(options) {
     addEntry(user);
     const context = guideContext({guide, question, places, data, state, walkTo, duration, distance, origin:origin()});
     const answer = { role:'assistant', text:context.text, targets:context.targets };
+    // Resolve fictional activities locally too. Never include the active
+    // roster, profile, coordinates or any room transcript in a model call.
+    const event=inRoom()?activityReply(guide.id,question,state.lang):null;
+    if(event) {
+      answer.activity=event.venue || (event.destination==='stamp-walk'?'trail':null);
+      answer.text=event.text;answer.targets=[];
+      context.system+='\nThe visitor is asking about a fictional event in the digital twin. '+event.text;
+    }
     if (config.provider !== 'map') {
       const turns = entries.filter(m => !m.error && !m.failed).slice(-12).map(m => ({role:m.role, content:m.text.slice(0,2000)}));
       turns.push({role:'user', content:question});

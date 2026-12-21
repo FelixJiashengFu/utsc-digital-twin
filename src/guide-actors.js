@@ -1,5 +1,6 @@
 // One rig per person. The map and the conversation stage take turns displaying it.
 import * as THREE from 'three';
+import {socialRig} from './social-rig.js';
 
 export const guideAsset = (id, type) => 'guides/' + id + '.' + type + '?v=guide-assets';
 const actors = new Map();
@@ -148,7 +149,7 @@ async function loadActor(id) {
     }
     animate(dt);
   }
-  return { root, pose, animate, walk, eyeLevel, waveDuration:clips.Wave.getClip().duration };
+  return { root, pose, animate, walk, eyeLevel, gestures:socialRig(root), waveDuration:clips.Wave.getClip().duration };
 }
 
 export function actorFor(id) {
@@ -231,6 +232,8 @@ export function portraitStage(canvas) {
     show(next, span = .86) {
       clear();
       actor = next;
+      actor.gestures.reset();
+      actor.gestures.apply(null);
       crop = span;
       greeting = Math.min(3.8,actor.waveDuration + .25);
       actor.root.visible = true;
@@ -301,13 +304,18 @@ export function mapActors({ guides, scene, camera, terrain, redraw, groupName='C
     let animated = false;
     for (const [index,spot] of spots.entries()) {
       const { point, actor } = spot, person = people[index];
-      const { x, y, yaw, mode } = person;
+      const {mode}=person, reach=person.social?.presentation || person.sidestepped;
+      const {x,y,yaw}=reach || person;
       const ground = terrain.worldY(x,-y);
-      point.set(x, ground + .4 + (person.lift || 0), -y);
+      point.set(x, reach?.h ?? ground + .4 + (person.lift || 0), -y);
       spot.marker.copy(point).addScaledVector(up, 1.95);
       const close = camera.position.distanceToSquared(point) < 95 * 95;
       if (close) screen.copy(point).addScaledVector(up, 1).project(camera);
-      const near = close && Math.abs(screen.x) < 1.45 && Math.abs(screen.y) < 1.55 && Math.abs(screen.z) <= 1;
+      const inRange=!person.venue || camera.position.distanceToSquared(point)<52*52;
+      // The group photo has its own camera. An orbiting visitor can be
+      // looking away when it fires and must still see every invited guide.
+      const near = close && (person.social?.photo || (inRange &&
+        Math.abs(screen.x) < 1.45 && Math.abs(screen.y) < 1.55 && Math.abs(screen.z) <= 1));
       if (near && !actor && !spot.loading && now >= spot.retry) prepare(spot);
       if (!actor) continue;
       const root = actor.root;
@@ -317,6 +325,7 @@ export function mapActors({ guides, scene, camera, terrain, redraw, groupName='C
       }
       spot.shadow.visible = root.visible = near;
       if (near && (tick || mode !== spot.mode)) {
+        actor.gestures.reset();
         root.position.copy(point);
         root.rotation.y = yaw;
         spot.shadow.position.copy(point);
@@ -326,13 +335,18 @@ export function mapActors({ guides, scene, camera, terrain, redraw, groupName='C
         if (paused && spot.mode !== mode) {
           actor.pose(mode === 'walk' ? 'Walk' : mode === 'talk' ? 'Talk' : 'Idle', true, active);
         }
-        if (mode === 'walk') actor.walk(person.distance,frameTime,active);
+        if (mode === 'walk' && person.social?.pose!=='jog') actor.walk(person.distance,frameTime,active);
         else {
           if (mode==='wave') {
             if (spot.mode!=='wave' || spot.wave!==person.waveUntil) actor.pose('Wave',true);
             spot.wave=person.waveUntil;
           } else actor.pose(mode === 'talk' ? 'Talk' : 'Idle');
-          actor.animate(frameTime,null,mode === 'talk');
+          actor.animate(frameTime,null,mode === 'talk' || person.social?.talking);
+        }
+        actor.gestures.apply(person.social);
+        if (person.social?.pose==='sit') {
+          spot.shadow.position.x+=.36*Math.sin(yaw);
+          spot.shadow.position.z+=.36*Math.cos(yaw);
         }
         spot.mode = mode;
         animated = true;

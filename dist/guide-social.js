@@ -1,8 +1,8 @@
 // The map's spontaneous conversations are local. An explicitly requested
 // round sends only the shared topic and earlier public lines of this round.
-import { askModel } from './guide-api.js?v=551a6b60f8';
-import { modelError } from './guide-settings.js?v=551a6b60f8';
-import { words } from './guide-copy.js?v=551a6b60f8';
+import { askModel } from './guide-api.js?v=775537e84d';
+import { modelError } from './guide-settings.js?v=775537e84d';
+import { words } from './guide-copy.js?v=775537e84d';
 
 const $ = selector => document.querySelector(selector);
 

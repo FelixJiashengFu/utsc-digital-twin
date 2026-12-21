@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { studentPlaza } from './plaza.js?v=551a6b60f8';
+import { studentPlaza } from './plaza.js?v=775537e84d';
 
 // Curated in metres east, north, yaw (degrees). The furnishings are artistic
 // additions to the digital twin, not a survey of real-world fixtures.
@@ -123,8 +123,8 @@ function cluster(name, items, library) {
 }
 
 export async function addCampusFurniture({scene,terrain,data,buildings,redraw}) {
-  const {GLTFLoader} = await import('./vendor/GLTFLoader.js?v=551a6b60f8');
-  const library = (await new GLTFLoader().loadAsync('guides/campus-furniture.glb'+'?v=551a6b60f8')).scene;
+  const {GLTFLoader} = await import('./vendor/GLTFLoader.js?v=775537e84d');
+  const library = (await new GLTFLoader().loadAsync('guides/campus-furniture.glb'+'?v=775537e84d')).scene;
   library.updateMatrixWorld(true);
   const materials = new Set();
   library.traverse(o=>{
@@ -151,8 +151,10 @@ export async function addCampusFurniture({scene,terrain,data,buildings,redraw}) 
     }
     group.add(cluster(name,items,library));
   }
-  furnitureColliders.splice(0,furnitureColliders.length,...colliders);
-  group.userData.colliders=furnitureColliders;
+  // The festival and stamp trail can finish their parallel loads first.
+  // Keep those collision circles when the original furniture is ready.
+  furnitureColliders.push(...colliders);
+  group.userData.colliders=colliders;
   scene.add(group);
   redraw();
   return group;

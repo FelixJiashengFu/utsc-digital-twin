@@ -21,6 +21,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const ground = (x,y) => terrain.worldY(x,-y) + .4 + surface(x,y);
   let saved, session, self, target, route, routeMark, drag, touch, recovery, greeting;
+  let activity=null, cut=false, orbit=0, pitchDelta=0;
   let view='behind', heading=0, pitch=.31, zoom=1, lookTime=0, refresh=0;
   let sx=0, sy=0, vx=0, vy=0;
 
@@ -164,7 +165,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     if (plan(self,goal,false)) lookTime=0;
   }
   function walkToBuilding(goal) {
-    if (!saved || recovery || !goal?.outer) return false;
+    if (!saved || recovery || (!goal?.outer && !valid(goal))) return false;
     stop();
     if (!plan(self,goal,false)) return false;
     lookTime=0;
@@ -188,6 +189,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     on(window,'keydown',e=>{
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
       if (movement.has(e.code)) {
+        if (activity) activity.release();
         cancelNavigation();
         e.preventDefault();
       } else if (!['ShiftLeft','ShiftRight','KeyQ','KeyE'].includes(e.code)) return;
@@ -200,6 +202,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     on(document,'focusin',e=>{ if (typing(e.target)) release(); });
     on(stick,'pointerdown',e=>{
       if (touch!=null || e.button!==0) return;
+      if (activity) activity.release();
       greeting=null;
       e.preventDefault();
       touch=e.pointerId;
@@ -227,13 +230,18 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
       if (!drag.moved && Math.hypot(dx,dy)<5) return;
       drag.moved=true;
       drag.x=e.clientX; drag.y=e.clientY;
+      if(activity) {
+        orbit=wrap(orbit+dx*.0055);
+        pitchDelta=clamp(pitchDelta+dy*.004,-.3,1.05);
+        return;
+      }
       heading=wrap(heading+dx*.0055);
       pitch=clamp(pitch+dy*.004,.11,1.42);
       lookTime=2.2;
     });
     on(canvas,'pointerup',e=>{
       if (e.pointerId!==drag?.id) return;
-      if (!drag.moved && e.button===0 && performance.now()-drag.start<500 &&
+      if (!activity && !drag.moved && e.button===0 && performance.now()-drag.start<500 &&
           Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6 && touch==null) tap(e);
       drag=null;
     });
@@ -328,6 +336,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     if (!['behind','front','overhead'].includes(next)) return;
     greeting=null;
     view=next;
+    orbit=pitchDelta=0;
     pitch=next==='overhead' ? 1.17 : next==='front' ? .2 : .31;
     if (self) heading=wrap(Math.PI-self.yaw);
     zoom=1;
@@ -369,6 +378,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
   }
   function greet(other) {
     if (!other) { greeting=null; return; }
+    if (activity) return;
     if (!saved || !self || !valid(other) || other===self || other.id===self.id || separation(self,other)>5 ||
         self.walking || other.walking || keys.size || touch!=null || drag || route || target || recovery) return;
     const pose=p=>({x:p.x,y:p.y,yaw:p.yaw});
@@ -382,12 +392,23 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
       if (moved(player,local) || moved(other,remote)) greeting=null;
       else if (frame.aspect!==camera.aspect) greeting.frame=pairFrame(player,other);
     }
-    const pair=greeting?.frame;
+    // Frame a stamp exhibit and the front of the group during its stop.
+    // A manual drag immediately hands the lens back to the visitor.
+    const stop=target?.sight;
+    const exhibit=stop && !drag && !lookTime && view==='behind' ? {
+      x:stop.x*.53+stop.landmark.x*.47,y:stop.y*.53+stop.landmark.y*.47,
+      h:ground(stop.x,stop.y)+1.27,yaw:Math.PI-stop.yaw+(camera.aspect<.8 ? .27 : .39),tilt:.32,
+      dist:Math.max(8.9,7.38/camera.aspect),
+    }:null;
+    const frame=activity?.frame || exhibit || (!drag && player.reactionFrame);
+    const pair=frame ? {...frame, yaw:wrap(frame.yaw+orbit+(view==='front'?Math.PI:0)),
+      tilt:view==='overhead'?1.12:clamp(frame.tilt+pitchDelta,.08,1.45),
+      dist:frame.dist*zoom*(view==='overhead'?1.55:1)} : greeting?.frame;
     const c=controls, high=!pair && view==='overhead', snap=immediate||reduced.matches;
     const dist=pair?.dist ?? (high ? 25 : innerHeight<480 ? 8.6 : camera.aspect<.8 ? 7 : 5.95)*zoom;
     // See across the file of walkers instead of lining up every head on
     // the same screen pixel. The manual orbit always takes precedence.
-    const group=(target?.onTour || target?.role) && !high && !lookTime && !drag;
+    const group=!exhibit && (target?.onTour || target?.role) && !high && !lookTime && !drag;
     const oblique=group ? (camera.aspect<.8 ? .61 : .98) : 0;
     const direction=pair?.yaw ?? wrap(heading+oblique+(view==='front' ? Math.PI : 0));
     const h=pair?.h ?? terrain.worldY(player.x,-player.y)+player.lift+(high ? .75 : 1.31);
@@ -398,7 +419,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
       c.target.x+=(leader.x-player.x)*weight;
       c.target.z-=(leader.y-player.y)*weight;
     }
-    c.yaw=wrap(c.yaw+wrap(direction-c.yaw)*(snap?1:ease(dt,group ? .23 : .095)));
+    c.yaw=wrap(c.yaw+wrap(direction-c.yaw)*(snap?1:ease(dt,group||frame ? .23 : .095)));
     c.dist+=(dist-c.dist)*(snap?1:ease(dt,.16));
     // Lift the camera boom over walls and hills; ease back down after the turn.
     const dx=-Math.sin(c.yaw), dz=Math.cos(c.yaw);
@@ -418,6 +439,20 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     light.position.copy(camera.position).lerp(c.target,.6);
     light.position.y+=1.5;
     light.intensity=8+24*sky.night;
+  }
+  function perform(next) {
+    if (next && next.key!==activity?.key) {
+      stop();
+      recovery=null;
+      setView('behind');
+      cut=true;
+    }
+    if (!next && activity) {
+      if (self) heading=wrap(Math.PI-self.yaw);
+      orbit=pitchDelta=0;
+      view='behind'; pitch=.31;zoom=1;cut=true;
+    }
+    activity=next;
   }
   function teleport(player,x,y) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -455,6 +490,7 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
   }
   function leave() {
     if (!saved) return;
+    perform(null);
     stop();
     session.abort();
     stick.style.touchAction=saved.touch;
@@ -468,10 +504,13 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     if (!saved || !valid(player)) return;
     self=player;
     dt=Number.isFinite(dt)?clamp(dt,0,.1):0;
-    move(player,dt);
-    cameraFrame(player,dt);
+    if(activity){
+      orbit=wrap(orbit+(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*2.35*dt);
+    } else move(player,dt);
+    cameraFrame(player,dt,cut);
+    cut=false;
   }
-  return {enter,update,leave,teleport,setView,follow,greet,stop,walkToBuilding,joinTour,
+  return {enter,update,leave,teleport,setView,follow,greet,stop,walkToBuilding,joinTour,perform,clear,ground,
     get remaining() { return route?.building ? route.sample.length-route.at : null; },
     get following() { return target?.id ?? null; }};
 }

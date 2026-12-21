@@ -527,82 +527,86 @@ def arts():
         shape((100+74*i,1010+7*i,189),(10,17,4),GOLD,HIP,n=8,angle=.1)
 
 
-models=[]
-for name,base,design,accent,top in [
-    ('nora','mei',trek,'E06A33','267163'),
-    ('eli','marcus',radio,'EB723E',None),
-    ('iris','olivia',arts,'B82745',None),
-]:
-    cast=Actor(name,base)
-    design()
-    models.append(cast.save(accent,top))
+def studio(models):
+    # Load the actual finished GLBs into a single, editable Blender scene. Each
+    # character has its own armature, facial shape keys, actions and packed images.
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.unit_settings.system='METRIC'
+    for index,path in enumerate(models):
+        offset=.83*(index-(len(models)-1)/2)
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(path))
+        parts = set(bpy.data.objects)-before
+        rig = next(o for o in parts if o.type=='ARMATURE')
+        collection = bpy.data.collections.new(path.stem.title())
+        scene.collection.children.link(collection)
+        assert len(rig.data.bones)>=80
+        rig.name = path.stem.title()
+        rig.location.x=offset
+        for ob in parts:
+            if ob.type not in {'ARMATURE','MESH'} or (ob.parent is None and ob!=rig):
+                continue
+            for old in list(ob.users_collection):
+                old.objects.unlink(ob)
+            collection.objects.link(ob)
+            if ob.name.startswith('Hair'):
+                mat = ob.data.materials[0]
+                mat.surface_render_method = 'DITHERED'
+        print(rig.name,'motion',rig.animation_data.action.name)
+
+    # Keep the source notices with the portable Blender document.
+    notes=bpy.data.texts.new('Credits.txt')
+    notes.write((GUIDES/'LICENSE.txt').read_text(encoding='utf-8'))
+    scene.render.engine='CYCLES'
+    scene.cycles.samples=24
+    scene.cycles.use_denoising=True
+    scene.render.resolution_x,scene.render.resolution_y = 1920,1300
+    scene.render.resolution_percentage=100
+    scene.view_settings.view_transform='AgX'
+    scene.world=bpy.data.worlds.new('Studio')
+    scene.world.color=(.55,.60,.69)
 
 
-# Load the actual finished GLBs into a single, editable Blender scene. Each
-# character has its own armature, facial shape keys, actions and packed images.
-bpy.ops.wm.read_factory_settings(use_empty=True)
-scene = bpy.context.scene
-scene.unit_settings.system='METRIC'
-for path,offset in zip(models,(-.83,0,.83)):
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(path))
-    parts = set(bpy.data.objects)-before
-    rig = next(o for o in parts if o.type=='ARMATURE')
-    collection = bpy.data.collections.new(path.stem.title())
-    scene.collection.children.link(collection)
-    assert len(rig.data.bones)>=80
-    rig.name = path.stem.title()
-    rig.location.x=offset
-    for ob in parts:
-        if ob.type not in {'ARMATURE','MESH'} or (ob.parent is None and ob!=rig):
-            continue
-        for old in list(ob.users_collection):
-            old.objects.unlink(ob)
-        collection.objects.link(ob)
-        if ob.name.startswith('Hair'):
-            mat = ob.data.materials[0]
-            mat.surface_render_method = 'DITHERED'
-    print(rig.name,'motion',rig.animation_data.action.name)
-
-# Keep the source notices with the portable Blender document.
-notes=bpy.data.texts.new('Credits.txt')
-notes.write((GUIDES/'LICENSE.txt').read_text(encoding='utf-8'))
-scene.render.engine='CYCLES'
-scene.cycles.samples=24
-scene.cycles.use_denoising=True
-scene.render.resolution_x,scene.render.resolution_y = 1920,1300
-scene.render.resolution_percentage=100
-scene.view_settings.view_transform='AgX'
-scene.world=bpy.data.worlds.new('Studio')
-scene.world.color=(.55,.60,.69)
+    def look(ob,target):
+        ob.rotation_euler=(Vector(target)-ob.location).to_track_quat('-Z','Y').to_euler()
 
 
-def look(ob,target):
-    ob.rotation_euler=(Vector(target)-ob.location).to_track_quat('-Z','Y').to_euler()
+    bpy.ops.object.camera_add(location=(0,-6,1.27))
+    scene.camera=bpy.context.object
+    scene.camera.data.type='ORTHO'
+    scene.camera.data.ortho_scale=max(2.97,len(models)*.83+.38)
+    look(scene.camera,(0,0,.91))
+    for pos,energy,size in [((-2,-3,3),245,3),((3,-1.7,1.8),95,2),((.4,2,2.65),240,2)]:
+        bpy.ops.object.light_add(type='AREA',location=pos)
+        bpy.context.object.data.energy=energy
+        bpy.context.object.data.shape='DISK'
+        bpy.context.object.data.size=size
+        look(bpy.context.object,(0,0,1.12))
+    scene.frame_set(0)
+    bpy.ops.object.select_all(action='DESELECT')
+    if blend:
+        for screen in bpy.data.screens:
+            if screen.name!='Layout':
+                continue
+            for area in screen.areas:
+                if area.type=='VIEW_3D':
+                    space=area.spaces.active
+                    space.overlay.show_overlays=False
+                    space.shading.color_type='TEXTURE'
+                    space.region_3d.view_perspective='CAMERA'
+        blend.parent.mkdir(parents=True,exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(blend))
 
 
-bpy.ops.object.camera_add(location=(0,-6,1.27))
-scene.camera=bpy.context.object
-scene.camera.data.type='ORTHO'
-scene.camera.data.ortho_scale=2.97
-look(scene.camera,(0,0,.91))
-for pos,energy,size in [((-2,-3,3),245,3),((3,-1.7,1.8),95,2),((.4,2,2.65),240,2)]:
-    bpy.ops.object.light_add(type='AREA',location=pos)
-    bpy.context.object.data.energy=energy
-    bpy.context.object.data.shape='DISK'
-    bpy.context.object.data.size=size
-    look(bpy.context.object,(0,0,1.12))
-scene.frame_set(0)
-bpy.ops.object.select_all(action='DESELECT')
-if blend:
-    for screen in bpy.data.screens:
-        if screen.name!='Layout':
-            continue
-        for area in screen.areas:
-            if area.type=='VIEW_3D':
-                space=area.spaces.active
-                space.overlay.show_overlays=False
-                space.shading.color_type='TEXTURE'
-                space.region_3d.view_perspective='CAMERA'
-    blend.parent.mkdir(parents=True,exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(blend))
+if __name__ == '__main__':
+    models=[]
+    for name,base,design,accent,top in [
+        ('nora','mei',trek,'E06A33','267163'),
+        ('eli','marcus',radio,'EB723E',None),
+        ('iris','olivia',arts,'B82745',None),
+    ]:
+        cast=Actor(name,base)
+        design()
+        models.append(cast.save(accent,top))
+    studio(models)

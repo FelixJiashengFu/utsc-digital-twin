@@ -1,5 +1,11 @@
 export const liveWords = {
   en:{
+    restoreView:'Show campus controls (H)',cleanView:'Hide controls (H)',
+    season:'Seasons',react:'Emotes',handsBusy:'Both of you need to stop walking and leave any activity first.',getCloser:'Move within 4.5 m or use Meet up.',offerGone:'That invitation expired.',
+    gear:'Accessory',original:'Original look',passport:'Stamps',tooFar:'Get a little closer to this stamp station.',
+    activities:'Campus events',mapNow:'Live map',inActivity:'Leave the activity before starting a tour.',
+    occupied:'Those spots are taken. Choose another activity or come back shortly.', recover:'Take a breath before boosting again.',
+    already:'You’re already here.', inviteGuide:'Take part',atEvent:'At a campus event',
     social:'Nearby chat', stroll:'Walk along', walkingFree:'Exploring', meeting:'Talking with', returning:'Walking back',
     overhear:'Join them', around:'Nearby', hello:'Say hi', welcomeBack:'Go to the Student Centre to start. Friends can join at any time.',
     guides:'AI guides', ask:'Ask in chat', private:'Private · API', route:'Guided walk', to:'Message recipient',
@@ -31,6 +37,12 @@ export const liveWords = {
       position:'Position adjusted to the last confirmed point.', blocked:'No clear path. Try “Go to them”.', invalid:'Check your details and try again.' },
   },
   zh:{
+    restoreView:'显示校园操作栏（H）',cleanView:'沉浸视角（H）',
+    season:'四季',react:'互动',handsBusy:'请等双方都停下脚步、结束活动再试。',getCloser:'请走到对方 4.5 米内，或先点「去找对方」。',offerGone:'这次邀请已过期。',
+    gear:'角色配饰',original:'原装造型',passport:'校园集章',tooFar:'再靠近一些就可以盖章了。',
+    activities:'校园活动',mapNow:'实时地图',inActivity:'请先退出当前活动，再发起导览。',
+    occupied:'位置暂时满了，可以稍等一会儿或先参加其他活动。',recover:'休息片刻就能再次加速。',
+    already:'你已在这里参加活动。',inviteGuide:'一起参加',atEvent:'正在参加活动',
     social:'附近交谈', stroll:'随行散步', walkingFree:'校园漫步', meeting:'正在聊天', returning:'返程中',
     overhear:'去看看', around:'附近', hello:'回应', welcomeBack:'在学生中心集合，朋友随时可以加入。',
     guides:'AI 向导', ask:'公开提问', private:'私聊 · API', route:'向导带队', to:'发送给',

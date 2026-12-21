@@ -1,0 +1,200 @@
+/* Live room map. Keep this dialog outside #liveHUD so the modal owns focus
+   and arrow keys pan the map without moving a visitor through the scene. */
+#liveRadar {
+  --rl:#9db9cf; --rm:#83efdb; --rg:#ffca79;
+  width:min(1080px,96vw); height:min(736px,93dvh); max-width:96vw; max-height:93dvh;
+  overflow:hidden; padding:0; margin:auto; color:var(--text); background:#0d2034;
+  border:1px solid #47617a; border-radius:22px; box-shadow:0 24px 96px #0007;
+}
+#liveRadar[open] {
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(284px,29vw,322px);
+  grid-template-rows:auto minmax(0,1fr);
+}
+#liveRadar::backdrop {background:#041121ac; backdrop-filter:blur(5px);}
+#liveRadar button {border:0; background:none; color:inherit; padding:0; font-weight:630; border-radius:10px;}
+#liveRadar :focus-visible {outline:2px solid var(--rm); outline-offset:-2px;}
+#liveRadar svg {display:block;}
+.radar-head {
+  grid-column:1/-1; display:flex; align-items:center; gap:12px; min-height:62px;
+  padding:10px 15px 10px 22px; border-bottom:1px solid #30475c; background:#122940;
+}
+.radar-head>svg {color:var(--rm); width:24px!important; height:24px!important;}
+.radar-head h2 {margin:0; font-size:19px; line-height:1.15; letter-spacing:-.02em;}
+.radar-stats {margin-left:auto; font-size:13px; color:#b5d0de; font-variant-numeric:tabular-nums; white-space:pre;}
+.radar-stats::before {content:''; display:inline-block; border-radius:50%; width:7px; height:7px; background:#80e7bb; margin:0 8px 1px 0;}
+#liveRadar .radar-close {width:38px; height:38px; display:grid; place-items:center; background:#ffffff10;}
+#liveRadar .radar-close:hover {background:#ffffff25;}
+
+/* Static survey canvas, independent route layer and native interactive pins. */
+.radar-main {display:grid; grid-template-rows:minmax(0,1fr) auto; min-width:0; min-height:0;}
+.radar-map {
+  position:relative; isolation:isolate; min-height:0; overflow:hidden;
+  background:#142f40; touch-action:none; user-select:none; cursor:grab;
+}
+.radar-map.radar-moving {cursor:grabbing;}
+.radar-map canvas,.radar-pins {display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+.radar-pins {z-index:1;}
+.radar-controls {
+  position:absolute; bottom:14px; right:14px; display:flex; flex-direction:column; overflow:hidden;
+  background:#0a1a2ef2; border:1px solid #64819688; box-shadow:0 2px 10px #00142455; border-radius:13px; z-index:4;
+}
+#liveRadar .radar-controls button {
+  width:41px; height:42px; border-radius:0; display:grid; place-items:center; color:#e8f3fb;
+}
+#liveRadar .radar-controls button+button {border-top:1px solid #ffffff20;}
+#liveRadar .radar-controls button:hover {background:#32526a;}
+#liveRadar .radar-controls .radar-locate {color:var(--rm);}
+.radar-scale,.radar-north {
+  position:absolute; pointer-events:none; font-weight:700; font-size:11px; color:#e8f4ff;
+  text-shadow:0 1px 3px #041424;
+}
+.radar-scale {
+  left:18px; bottom:16px; line-height:20px; white-space:nowrap; border-bottom:2px solid;
+}
+.radar-scale::before,.radar-scale::after {
+  content:''; position:absolute; height:6px; bottom:-1px; width:2px; background:currentColor;
+}
+.radar-scale::before {left:0;}
+.radar-scale::after {right:0;}
+.radar-north {left:14px; top:13px; display:grid; place-items:center; text-align:center; line-height:13px;}
+.radar-north::after {
+  content:''; display:block; width:14px; height:17px; margin-top:4px; background:#bddfef;
+  clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);
+}
+.radar-self {
+  pointer-events:none; position:absolute; width:19px; height:19px; border-radius:50%; z-index:2;
+  transform:translate(-50%,-50%); background:#78f2d6; border:3px solid white;
+  box-shadow:0 0 0 6px #82ead94d,0 2px 4px #04142870;
+}
+.radar-self i {position:absolute; inset:0; border-radius:50%;}
+.radar-self i::after {
+  content:''; position:absolute; width:14px; height:9px; left:50%; top:calc(100% + 4px);
+  margin-left:-7px; background:#a0ffed; clip-path:polygon(0 0,100% 0,50% 100%);
+}
+.radar-self span,.radar-callout {
+  position:absolute; left:50%; bottom:calc(100% + 5px); transform:translateX(calc(-50% + var(--shift,0px)));
+  color:#e9f3ff; border-radius:8px; max-width:142px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-size:12px; line-height:1.35; font-weight:700; padding:4px 8px; background:#071b30ef;
+  box-shadow:0 1px 5px #0004; pointer-events:none;
+}
+.radar-self span {bottom:calc(100% + 14px); color:var(--rm);}
+#liveRadar .radar-pin {
+  position:absolute; width:42px; height:42px; border-radius:50%; transform:translate(-50%,-50%);
+  display:grid; place-items:center; pointer-events:auto; color:white;
+}
+.radar-badge {
+  --tint:#84e9d8; width:38px; height:38px; border-radius:50%; background:var(--tint);
+  border:2px solid var(--tint); color:#0a2333; flex-shrink:0; display:grid; place-items:center;
+}
+.radar-badge img {display:block; width:100%; height:100%; border-radius:inherit; object-fit:cover;}
+.radar-badge[data-type=event] {background:#49392e; color:var(--rg); border:1px solid #bd9559; border-radius:12px;}
+.radar-badge[data-type=event] svg {stroke-width:2;}
+.radar-pin .radar-badge {
+  width:32px; height:32px; box-shadow:0 0 0 2px #0c2236,0 2px 7px #041a33b3;
+}
+.radar-pin .radar-badge[data-type=event] {border:1px solid #ffe4b0; background:var(--rg); color:#38280c; border-radius:10px;}
+#liveRadar .radar-pin.radar-stack {
+  width:38px; height:38px; color:#10354a; border:2px solid #defaf5; background:#9be7db;
+  font-size:15px; font-weight:800; font-variant-numeric:tabular-nums;
+  box-shadow:0 0 0 5px #78e8d338,0 2px 9px #0a17298c;
+}
+.radar-pin:is([aria-pressed=true],:focus-visible,:hover) {z-index:2;}
+.radar-pin:is([aria-pressed=true],:focus-visible,:hover) .radar-badge {
+  box-shadow:0 0 0 2px #0c2436,0 0 0 4px #f7fbff,0 3px 9px #09162c88;
+}
+.radar-callout {display:none;}
+.radar-pin:is([aria-pressed=true],:focus-visible,:hover) .radar-callout {display:block;}
+.radar-low .radar-callout {bottom:auto; top:calc(100% + 5px);}
+
+/* Fixed selection bar keeps the actions reachable as the roster updates. */
+.radar-detail {
+  display:flex; align-items:center; gap:12px; padding:14px 18px; min-height:80px;
+  background:#132b42; border-top:1px solid #3b536c;
+}
+.radar-detail>.radar-badge {width:44px; height:44px;}
+.radar-text {display:block; flex:1; min-width:0; text-align:left;}
+.radar-text strong,.radar-text small {display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.radar-text strong {font-size:15px; font-weight:680;}
+.radar-text small {font-size:12px; color:#aec5d8; font-weight:470; margin-top:2px;}
+.radar-detail small,.radar-distance {font-variant-numeric:tabular-nums;}
+.radar-actions {display:flex; gap:7px; align-items:center;}
+#liveRadar .radar-actions button {
+  padding:10px 15px; min-height:42px; font-size:14px; background:var(--rm); color:#052739; white-space:nowrap;
+}
+#liveRadar .radar-actions .radar-follow {background:#2b4b66; color:white;}
+#liveRadar .radar-actions .radar-follow[aria-pressed=true] {background:#185759; color:#baf6e9;}
+#liveRadar .radar-actions .radar-event {background:var(--rg); color:#37230b;}
+#liveRadar .radar-actions button:hover {filter:brightness(1.11);}
+
+/* The roster is a keyboard equivalent to every marker and cluster. */
+.radar-side {
+  background:#0e2034; display:flex; flex-direction:column; min-height:0;
+  border-left:1px solid #38546a; overflow:hidden; min-width:0;
+}
+.radar-search {position:relative; margin:16px 14px 10px;}
+.radar-search>svg {position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--rl);}
+.radar-search input {
+  display:block; width:100%; min-width:0; height:40px; border-radius:11px;
+  border:1px solid #3c556f; background:#08192a; color:white;
+  font:14px var(--font); padding:8px 12px 8px 38px;
+}
+.radar-search input::placeholder {color:#99aec1;}
+.radar-filters,.radar-grouped {display:flex; gap:2px; align-items:center; margin:0 14px 9px; min-height:36px;}
+#liveRadar .radar-tab,#liveRadar .radar-back {
+  flex:1 1 auto; background:transparent; font-size:13px; color:#b0c7dc; padding:8px 6px; white-space:nowrap;
+}
+#liveRadar .radar-tab:hover {color:#f1fdff;}
+#liveRadar .radar-tab[aria-pressed=true] {color:var(--rm); background:#21454f;}
+#liveRadar .radar-back {flex:none; margin-left:auto; color:var(--rm);}
+.radar-list {
+  min-height:0; flex:1; padding:4px 8px 12px; border-top:1px solid #2a4259;
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#3a5269 transparent;
+}
+#liveRadar .radar-row {
+  min-height:62px; display:flex; align-items:center; gap:10px; width:100%; padding:9px;
+}
+#liveRadar .radar-row:hover {background:#172f46;}
+#liveRadar .radar-row[aria-pressed=true] {background:#1b414e; color:#aeffed;}
+.radar-distance {font-size:12px; font-weight:500; color:#c4d9e9;}
+.radar-row>svg {color:#86a4bd;}
+.radar-empty {margin:22px 12px; color:var(--rl); text-align:center;}
+@media(max-width:960px) {
+  .radar-detail {flex-wrap:wrap; gap:8px 10px; padding:11px 13px;}
+  .radar-detail .radar-actions.radar-venue {width:100%;}
+  .radar-detail .radar-actions.radar-venue button {flex:1;}
+}
+@media(max-width:740px) and (orientation:portrait) {
+  #liveRadar {width:97vw; max-width:97vw; height:96dvh; max-height:96dvh; border-radius:17px;}
+  #liveRadar[open] {grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) min(33dvh,302px);}
+  .radar-head {padding:6px 9px 6px 14px; min-height:50px; gap:7px;}
+  .radar-head h2 {font-size:16px;}
+  .radar-head>svg {display:none!important;}
+  .radar-stats {font-size:11px;}
+  .radar-side {border-left:0; border-top:1px solid #30475c;}
+  .radar-search {margin:9px 12px 3px;}
+  .radar-search input {font-size:16px; height:37px;}
+  .radar-search input::placeholder {font-size:14px;}
+  .radar-filters,.radar-grouped {margin:1px 9px 5px;}
+  #liveRadar .radar-row {min-height:55px; padding:7px 9px;}
+  .radar-detail {padding:9px 12px; min-height:68px;}
+  .radar-detail>.radar-badge {width:36px; height:36px;}
+  .radar-detail .radar-actions {width:100%;}
+  .radar-detail .radar-actions button {flex:1;}
+  #liveRadar .radar-actions button {min-height:40px; font-size:13px; padding:8px;}
+  .radar-controls {right:9px; bottom:10px;}
+}
+@media(max-height:545px) and (orientation:landscape) {
+  #liveRadar[open] {grid-template-columns:minmax(0,1fr) min(39vw,284px);}
+  .radar-head {padding:5px 9px 5px 14px; min-height:46px; gap:7px;}
+  .radar-head h2 {font-size:16px;}
+  .radar-search {margin:8px;}
+  .radar-search input {font-size:16px; height:36px;}
+  .radar-filters,.radar-grouped {margin:0 8px 5px;}
+  .radar-controls {flex-direction:row; bottom:7px; right:7px;}
+  #liveRadar .radar-controls button+button {border:0; border-left:1px solid #ffffff20;}
+  #liveRadar .radar-controls button {width:38px; height:36px;}
+  .radar-detail {padding:7px 10px; min-height:56px;}
+  #liveRadar .radar-actions button {min-height:34px; padding:7px 9px; font-size:12px;}
+  .radar-detail>.radar-badge,.radar-row>svg {display:none!important;}
+  #liveRadar .radar-row {gap:7px; padding:6px; min-height:52px;}
+}

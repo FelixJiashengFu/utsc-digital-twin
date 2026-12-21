@@ -39,6 +39,9 @@ for (const f of files) {
     text = text.replace('href="styles.css"', `href="styles.css?v=${version}"`)
       .replace('href="guides.css"', `href="guides.css?v=${version}"`)
       .replace('href="live.css"', `href="live.css?v=${version}"`)
+      .replace('href="festival.css"', `href="festival.css?v=${version}"`)
+      .replace('href="live-radar.css"', `href="live-radar.css?v=${version}"`)
+      .replace('href="trail.css"', `href="trail.css?v=${version}"`)
       .replace('three.module.min.js', `three.module.min.js?v=${version}`)
       .replace('src="app.js"', `src="app.js?v=${version}"`);
   }

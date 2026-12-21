@@ -1,7 +1,7 @@
 // Room dialogue must also work without a model. Only catalogue records can
 // supply a group destination. Never put visitor text in the system prompt.
-import { liveCast as guides } from './campus-people.js?v=551a6b60f8';
-import { liveBuildings } from './live-paths.js?v=551a6b60f8';
+import { liveCast as guides } from './campus-people.js?v=775537e84d';
+import { liveBuildings } from './live-paths.js?v=775537e84d';
 
 const guideFor = id => guides.find(g=>g.id===String(id).toLowerCase()) || guides[0];
 const byId = new Map(liveBuildings.map(b=>[b.id,b]));

@@ -1,14 +1,26 @@
 import * as THREE from 'three';
-import { guideAsset, mapActors } from './guide-actors.js?v=551a6b60f8';
-import { companions,castIds as avatars } from './campus-people.js?v=551a6b60f8';
-import { createVisitorActors, createVisitorPreview } from './visitor-actors.js?v=551a6b60f8';
-import { visitorControls } from './visitor-controls.js?v=551a6b60f8';
-import { walkSurface } from './escort-path.js?v=551a6b60f8';
-import { ROAD_STYLE } from './world.js?v=551a6b60f8';
-import { LIVE_COLORS, LIVE_LIMIT } from './live-protocol.js?v=551a6b60f8';
-import { connectCampus, validRoom, newRoom } from './live-connection.js?v=551a6b60f8';
-import { liveWords } from './live-copy.js?v=551a6b60f8';
-import { roomGuides } from './live-guides.js?v=551a6b60f8';
+import { guideAsset, mapActors } from './guide-actors.js?v=775537e84d';
+import { companions,avatarIds as avatars } from './campus-people.js?v=775537e84d';
+import { createVisitorActors, createVisitorPreview } from './visitor-actors.js?v=775537e84d';
+import { visitorControls } from './visitor-controls.js?v=775537e84d';
+import { walkSurface } from './escort-path.js?v=775537e84d';
+import { ROAD_STYLE } from './world.js?v=775537e84d';
+import { LIVE_COLORS, LIVE_LIMIT } from './live-protocol.js?v=775537e84d';
+import { connectCampus, validRoom, newRoom } from './live-connection.js?v=775537e84d';
+import { liveWords } from './live-copy.js?v=775537e84d';
+import { roomGuides } from './live-guides.js?v=775537e84d';
+import { hosts } from './festival-people.js?v=775537e84d';
+import { festivalGround } from './festival-site.js?v=775537e84d';
+import { createFestival } from './festival-client.js?v=775537e84d';
+import { createLiveRadar } from './live-radar.js?v=775537e84d';
+import { wearableOptions } from './wearable-options.js?v=775537e84d';
+import { stampCount,stampStops } from './trail-book.js?v=775537e84d';
+import { campusPassport } from './trail-client.js?v=775537e84d';
+import { liveReactions } from './live-reactions.js?v=775537e84d';
+import { createCampusGrove } from './campus-grove.js?v=775537e84d';
+import { spaceWalkers } from './live-crowd.js?v=775537e84d';
+import { addCampusFronts } from './campus-fronts.js?v=775537e84d';
+import { streetView } from './street-view.js?v=775537e84d';
 
 const $ = selector => document.querySelector(selector);
 const compact = () => innerWidth < 880 || innerHeight < 580;
@@ -34,11 +46,14 @@ export function liveCampus(options) {
   const strings = () => liveWords[state.lang];
   const join = $('#liveJoin'), hud = $('#liveHUD'), room = $('#liveRoom'), enter = $('#liveEnter');
   const nick = $('#liveName'), major = $('#liveMajor'), year = $('#liveYear');
+  const wear=$('#liveWear'), change=$('#liveChange');
   const roster = $('#liveRoster'), chat = $('#liveChat'), input = $('#liveInput');
   const planner=$('#livePlan'), destination=$('#liveDest'), trip=$('#liveTrip');
   let place=null;
   const log = $('#liveMessages'), unread = $('#liveUnread'), invite = $('#liveCopy');
-  const surface = walkSurface(data,terrain,ROAD_STYLE,net);
+  const paths = walkSurface(data,terrain,ROAD_STYLE,net);
+  const surface=(x,y)=>x>=-52 && x<=-22 && y>=21 && y<=37
+    ? festivalGround(terrain,x,y)-terrain.worldY(x,-y)-.4 : paths(x,y);
   const driver = visitorControls({...options,surface,stick:$('#liveStick'),avoid:()=>state.walk.avoid});
   const actors = createVisitorActors({scene,terrain,redraw});
   const players = new Map(), muted = new Set();
@@ -51,14 +66,58 @@ export function liveCampus(options) {
   function meet(id) {
     if (connection?.send({type:'meet',id})) meetingId=id;
   }
-  const friends=mapActors({...options,guides:companions,groupName:'Campus companions'});
+  function immersion(on) {
+    if(on) common.hidePanels();
+    hud.classList.toggle('immersed',on);
+    $('#liveRestore').hidden=!on;
+    if(self) hud.focus({preventScroll:true});
+  }
+  $('#liveRestore').onclick=()=>immersion(false);
+  const friends=mapActors({...options,guides:[...companions,...hosts],groupName:'Campus companions'});
   friends.group.visible=false;
   const spots=new Map([...options.map.spots,...friends.spots].map(s=>[s.guide.id,s]));
-  const mentors=roomGuides({...options,friends,driver,players,strings,surface,muted,addMessage,showChat,notice,button,node,meet,
+  const common={...options,friends,driver,players,strings,surface,muted,addMessage,showChat,notice,button,node,meet,immersion,
     send:msg=>connection?.send(msg),
     resetView(){view=0;$('#liveView span').textContent=strings().front;lastPose=null;},
-    hidePanels(){showPlan(false);showChat(false);showRoster(false);invite.hidden=true;},
+    hidePanels(){showPlan(false);showChat(false);showRoster(false);mentors.show(false);invite.hidden=true;},
+  };
+  const festival=createFestival({...common,guides:()=>mentors});
+  const mentors=roomGuides({...common,festival});
+  const reacts=liveReactions({...common,festival,mentors});
+  const grove=createCampusGrove(options);
+  let fronts,loadingFronts,viewFronts;
+  function loadFronts() {
+    if(fronts) {fronts.visible=true;return;}
+    loadingFronts ||= addCampusFronts(options).then(group=>{
+      fronts=group;
+      group.visible=!!self;
+      scene.add(group);
+      options.fixtures.push(...group.userData.colliders);
+      viewFronts=streetView(group);
+      redraw();
+    }).catch(()=>{loadingFronts=null;console.warn('Building entrances unavailable.');});
+  }
+  const passport=campusPassport({...common,festival,mentors,peopleChanged,
+    go(site) {
+      if (festival.active) return notice(strings().inActivity);
+      if (driver.walkToBuilding(site)) {
+        place=site;
+        $('#liveHints').hidden=true;
+      } else notice(strings().noPath);
+    },
   });
+  function follow(id) {
+    if(festival.active) return notice(strings().inActivity);
+    const p=players.get(id)||mentors.person(id);
+    if(driver.following===id) driver.stop();
+    else if(!p || !driver.follow(self,p)) notice(localError('blocked'));
+    followUI();
+  }
+  const radar=createLiveRadar({...options,players,people:mentors.people,meet,follow,following:()=>driver.following,
+    activity:kind=>stampStops.some(s=>s.id===kind)?passport.open(kind):festival.open(kind),
+    activityFor:id=>festival.venue(id),closePanels:common.hidePanels,
+  });
+  $('#liveMapBtn').onclick=()=>radar.open(self);
   const localError = code=>strings().errors[code] || strings()[code] || strings().errors.invalid;
   function showError(code) {
     const el = $('#liveError');
@@ -81,9 +140,28 @@ export function liveCampus(options) {
     join.style.setProperty('--outfit',color);
     if (join.open) {
       preview ||= createVisitorPreview($('#livePreview'));
-      preview.show(avatar,color);
+      preview.show(avatar,color,wear.value);
     }
   }
+  wear.onchange=showPreview;
+  const smallForm=matchMedia('(max-width: 410px)');
+  function compactProfile() {
+    const cn=state.lang==='zh',s=strings();
+    const labels={grad:'Grad cap',knit:'Beanie',audio:'Headphones',shades:'Sunglasses',maple:'Maple band'};
+    const rooms={new:cn?'新建小组':'New group',campus:cn?s.lobby:'Public',invite:cn?s.invited:'Invited group'};
+    major.placeholder=smallForm.matches&&!cn?'e.g. Math':s.majorHint;
+    for(const opt of room.options) opt.textContent=smallForm.matches?rooms[opt.value]:s[opt.dataset.live];
+    for(const opt of wear.options) {
+      const name=wearableOptions.find(v=>v.id===opt.value)?.[state.lang]||s.original;
+      opt.textContent=smallForm.matches&&!cn?labels[opt.value]||'Original':name;
+      opt.title=name;
+    }
+  }
+  smallForm.addEventListener('change',compactProfile);
+  change.onchange=()=>{
+    if(!self || !connection?.send({type:'style',wear:change.value})) notice(strings().offline);
+    if(self) change.value=self.wear||'';
+  };
   for (const id of avatars) {
     const b=button('', '',()=>{avatar=id; showPreview();});
     b.dataset.id=id;
@@ -99,17 +177,24 @@ export function liveCampus(options) {
   }
   function updateText() {
     const s=strings();
+    for(const el of [wear,change]) {
+      const picked=el.value;
+      el.replaceChildren(new Option(s.original,''),...wearableOptions.map(v=>new Option(v[state.lang],v.id)));
+      el.value=picked;
+    }
     for (const el of document.querySelectorAll('[data-live]')) el.textContent=s[el.dataset.live];
     for (const el of document.querySelectorAll('[data-live-title]')) label(el,s[el.dataset.liveTitle]);
     for (const el of document.querySelectorAll('[data-live-ph]')) el.placeholder=s[el.dataset.livePh];
+    compactProfile();
     label($('#joinCampus'),s.launch); label($('#liveFaces'),s.faces); label($('#liveColors'),s.colors);
     Array.from($('#liveColors').children).forEach((b,i)=>label(b,s.palette[i]));
     label(hud,s.launch);
     mentors.updateText();
+    festival.updateText();
     caption();
   }
   function busy(on) {
-    enter.disabled=room.disabled=nick.disabled=year.disabled=major.disabled=on;
+    enter.disabled=room.disabled=nick.disabled=year.disabled=major.disabled=wear.disabled=on;
     $('#liveStyle').inert=on;
     enter.textContent=on ? strings().connecting : strings().enter;
   }
@@ -148,6 +233,7 @@ export function liveCampus(options) {
     roomId=room.value==='new' ? newRoom() : room.value==='invite' ? inviteRoom : 'campus';
     if (!validRoom(roomId)) return showError('invalid');
     const info={name:nick.value.trim(),major:major.value.trim(),year:year.value.trim(),avatar,color};
+    if (wear.value) info.wear=wear.value;
     showError(); busy(true);
     connection=connectCampus(roomId,info,receive,status);
   };
@@ -232,20 +318,19 @@ export function liveCampus(options) {
       row.dataset.id=p.id;
       const photo=node('img'); photo.alt=''; photo.src=guideAsset(p.avatar,'webp'); photo.style.background=p.color;
       const info=node('div','live-bio');
-      info.append(node('strong','',p.name+(p===self?' · '+s.you:'')),node('small','',profile(p)));
+      const bio=[profile(p),wearableOptions.find(a=>a.id===p.wear)?.[state.lang],
+        p.stamps?s.passport+' '+stampCount(p.stamps)+'/4':null].filter(Boolean).join(' · ');
+      info.append(node('strong','',p.name+(p===self?' · '+s.you:'')),node('small','',bio));
       row.append(photo,info);
       if (p!==self) {
         p.range=node('span','live-range');
         info.prepend(p.range);
         const controls=node('div','live-social');
-        p.follow=button('live-follow',s.follow,()=>{
-          if (driver.following===p.id) driver.stop();
-          else if (!driver.follow(self,p)) notice(localError('blocked'));
-          followUI();
-        });
+        p.follow=button('live-follow',s.follow,()=>follow(p.id));
         p.mute=button('live-mute',muted.has(p.id)?s.unmute:s.mute,()=>mute(p));
         p.mute.setAttribute('aria-pressed',String(muted.has(p.id)));
-        controls.append(p.follow,button('live-meet',s.meet,()=>meet(p.id)),p.mute);
+        controls.append(p.follow,button('live-meet',s.meet,()=>meet(p.id)),
+          button('live-five',reacts.label,()=>reacts.offer(p)),p.mute);
         row.append(controls);
       }
       list.append(row);
@@ -268,6 +353,14 @@ export function liveCampus(options) {
     return p;
   }
   function resetPeople() {
+    immersion(false);
+    radar.close();
+    passport.clear();
+    reacts.clear();
+    grove.leave();
+    if(fronts) fronts.visible=false;
+    hud.classList.remove('pairing');
+    festival.clear();
     mentors.clear();
     driver.stop();
     players.clear();
@@ -301,11 +394,17 @@ export function liveCampus(options) {
     reconnecting=false;
     hud.classList.remove('disconnected');
     self=addPlayer(msg.self);
+    change.value=wear.value=self.wear||'';
     self.tag.classList.add('is-me');
     for (const p of msg.players) addPlayer(p);
     driver.enter(self);
     driver.setView(views[view]);
     mentors.enter(self,msg.stage);
+    festival.enter(self,msg.activities);
+    passport.enter(self);
+    reacts.enter(self);
+    grove.enter();
+    loadFronts();
     const nearest=[...players.values()].filter(p=>p!==self).sort((a,b)=>
       Math.hypot(a.x-self.x,a.y-self.y)-Math.hypot(b.x-self.x,b.y-self.y))[0];
     if (nearest) driver.greet(nearest);
@@ -335,6 +434,15 @@ export function liveCampus(options) {
     if (msg.type==='welcome') return welcome(msg);
     if (!self) return;
     const s=strings(), p=players.get(msg.id);
+    if (msg.type==='festival' || msg.type==='festivalInvite') return festival.receive(msg);
+    if (msg.type==='stamp' && p) return passport.collected(p,msg);
+    if (msg.type==='emote' || msg.type?.startsWith('highfive')) return reacts.receive(msg);
+    if (msg.type==='style' && p) {
+      p.wear=msg.wear;
+      if (p===self) change.value=wear.value=p.wear;
+      peopleChanged();
+      return;
+    }
     if (['question','answer','expeditions','hello','crossing'].includes(msg.type)) return mentors.receive(msg);
     if (msg.type==='join') {
       const other=addPlayer(msg.player);
@@ -350,6 +458,7 @@ export function liveCampus(options) {
       notice(localError(msg.code));
     } else if (p) {
       if (msg.type==='leave') {
+        festival.receive(msg);
         if (driver.following===p.id) driver.stop();
         driver.greet(null);
         players.delete(p.id);muted.delete(p.id);p.tag.remove();
@@ -417,6 +526,7 @@ export function liveCampus(options) {
     const selected=options.places.get(destination.value);
     if (selected?.kind!=='campus') return;
     showPlan(false);
+    if(festival.active) return notice(strings().inActivity);
     if (driver.walkToBuilding(options.targetOf(selected))) {
       place=selected;
       $('#liveHints').hidden=true;
@@ -451,23 +561,33 @@ export function liveCampus(options) {
   $('#liveCopy button').onclick=()=>{invite.hidden=true;};
   addEventListener('pagehide',leave);
   addEventListener('keydown',e=>{
-    if (!self || $('#guideDialog').open || e.isComposing || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (!self || $('#guideDialog').open || radar.active || festival.dialog || passport.active || reacts.active ||
+        e.isComposing || e.altKey || e.metaKey || e.ctrlKey) return;
+    if ((e.code==='KeyH' && !e.repeat && !e.target.closest('input,select,textarea,[contenteditable]')) ||
+        (e.key==='Escape' && hud.classList.contains('immersed'))) {
+      immersion(!hud.classList.contains('immersed'));
+      e.preventDefault();e.stopImmediatePropagation();return;
+    }
     if (e.key==='Escape') {
       if (!invite.hidden) invite.hidden=true;
       else if (!mentors.panel.hidden) mentors.show(false);
       else if (!planner.hidden) showPlan(false);
       else if (!roster.hidden) showRoster(false);
       else if (!chat.hidden) showChat(false);
+      else if (festival.active) festival.leave();
       else leave();
       e.preventDefault();e.stopImmediatePropagation();
     } else if (e.key==='Enter' && !e.target.closest('input,button,select,textarea')) {
-      e.preventDefault();showChat(true);input.focus();
+      e.preventDefault();immersion(false);showChat(true);input.focus();
     }
   },true);
 
   function update(now,dt) {
     if (!self) return;
     mentors.beforeMove(now);
+    const t=mentors.clock();
+    festival.beforeMove(t,now);
+    reacts.update(t);
     driver.update(self,reconnecting?0:dt);
     if (place) {
       const remaining=driver.remaining;
@@ -479,18 +599,18 @@ export function liveCampus(options) {
       }
     }
     if (lastFollow!==driver.following) followUI();
-    if (!mentors.onTour && !reconnecting && now-lastSent>=200 && (!lastPose ||
+    if (!festival.active && !mentors.onTour && !reconnecting && now-lastSent>=200 && (!lastPose ||
         Math.hypot(self.x-lastPose.x,self.y-lastPose.y)>.01 ||
         Math.abs(wrap(self.yaw-lastPose.yaw))>.015 || self.walking!==lastPose.walking)) {
       const pose={type:'move',x:self.x,y:self.y,yaw:self.yaw,walking:self.walking};
       if (connection.send(pose)) {lastPose=pose;lastSent=now;}
     }
     const nearby=[], labels=[];
+    const pairing=!!self.reactionFrame;
+    hud.classList.toggle('pairing',pairing);
     const ranges=!roster.hidden && now>=nextRange;
-    mentors.render(now);
-    for (const p of [...players.values(),...mentors.leaders]) {
-      const ai=!!p.role;
-      if (!ai && p!==self) {
+    for (const p of players.values()) {
+      if (p!==self) {
         if (p.goal) {
           const factor=1-Math.exp(-dt/.085);
           const dx=(p.goal.x-p.x)*factor,dy=(p.goal.y-p.y)*factor;
@@ -501,14 +621,29 @@ export function liveCampus(options) {
         }
         p.lift=surface(p.x,p.y);
       }
-      p.waving=now<p.waveUntil;
+    }
+    const everyone=[...players.values(),...mentors.leaders];
+    spaceWalkers(everyone,self,driver,festival.venue,dt);
+    mentors.render(now);
+    festival.render(t);
+    passport.update(now);
+    grove.update(self,now);
+    viewFronts?.(camera.position,options.controls.target,options.controls.dist<25);
+    if(radar.active) radar.update(self,now);
+    for (const p of everyone) {
+      const ai=!!p.role;
+      p.waving=now<p.waveUntil || p.social?.pose==='wave';
       const metres=Math.hypot(self.x-p.x,self.y-p.y);
       if (ranges && p.range) p.range.textContent=options.distance(metres);
       const near=metres<(ai?42:110);
       if (near && !ai) nearby.push(p);
-      projection.set(p.x,terrain.worldY(p.x,-p.y)+p.lift+2.42,-p.y).project(camera);
+      const height=(pairing?2.06:2.38)-(p.social?.pose==='sit' ? .48*(p.social.weight??1) : 0);
+      const reached=p.social?.presentation || p.sidestepped;
+      if(reached) projection.set(reached.x,reached.h+height,-reached.y).project(camera);
+      else projection.set(p.x,terrain.worldY(p.x,-p.y)+p.lift+height,-p.y).project(camera);
       const tag=p.tag;
-      tag.hidden=!near || Math.abs(projection.z)>1 || Math.abs(projection.x)>1 || Math.abs(projection.y)>1 ||
+      tag.hidden=!near || (pairing && !p.social?.presentation) || Math.abs(projection.z)>1 || Math.abs(projection.x)>1 || Math.abs(projection.y)>1 ||
+        (festival.active && metres>11 && p.sayUntil<=now) ||
         (ai && (p.sayUntil<=now && metres>20 || !spots.get(p.id)?.actor?.root.visible));
       tag.classList.toggle('waving',p.waving);
       if (tag.hidden) continue;
@@ -534,9 +669,33 @@ export function liveCampus(options) {
       tag.style.transform='translate3d('+Math.round(left)+'px,'+Math.round(top)+'px,0)';
     }
     actors.update(nearby,dt);
+    // A passerby can come directly between the lens and the two hands.
+    // Only cut away a foreground rig on this viewer's short close-up.
+    if(pairing) {
+      const f=self.reactionFrame;
+      const sight=new THREE.Vector3(f.x,f.h,-f.y).sub(camera.position);
+      const offset=new THREE.Vector3();
+      for(const p of [...players.values(),...mentors.leaders]) {
+        if(p.social?.presentation) continue;
+        const spot=spots.get(p.id);
+        const root=spot?.actor?.root||(!p.role&&scene.getObjectByName('visitor-'+p.id));
+        if(!root?.visible) continue;
+        offset.copy(root.position);offset.y+=1.36;
+        offset.sub(camera.position);
+        const u=offset.dot(sight)/Math.max(.001,sight.lengthSq());
+        if(u>0 && u<1.04 && offset.addScaledVector(sight,-u).length()<1.15) {
+          root.visible=false;
+          if(spot?.shadow) spot.shadow.visible=false;
+        }
+      }
+    }
     return true;
   }
-  return { updateText, leave, update, active:()=>!!self, invitation(value) {
+  return { updateText, leave, update, active:()=>!!self, openEvent(kind,friend) {
+    if(!self) return;
+    if(kind==='trail') passport.open();
+    else festival.open(kind,friend);
+  },invitation(value) {
     selectRoom(value);
     showJoin();
   }};

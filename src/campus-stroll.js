@@ -57,13 +57,87 @@ function track(id,start) {
     if(next && !next.route && t>l.until-ease) heading=turn(next.yaw,heading,(l.until-t)/ease);
     return {x:p.x,y:p.y,yaw:heading,walking:true,distance:l.distance+Math.abs(l.to-l.from)*(t-l.time)/(l.until-l.time)};
   }
-  return {id,walk,wait,sample,get time(){return time;},get distance(){return distance;},get point(){return {x,y};}};
+  return {id,homeYaw:start.yaw,walk,wait,sample,get time(){return time;},get distance(){return distance;},get point(){return {x,y};}};
 }
 
 function encounter(a,b,since,code) {
   a.wait(since+chat,face(a.point,b.point));
   b.wait(since+chat,face(b.point,a.point));
   return {a,b,since,code,get duration(){return a.time;}};
+}
+
+// The Worker uses the same bench centres and rotations as furniture.js,
+// without pulling Three.js into a room. Offset is measured along local X.
+function bench(x,y,degrees) {
+  const yaw=degrees*Math.PI/180, u=Math.cos(yaw), v=Math.sin(yaw);
+  return {
+    at:(along,forward)=>[x+along*u+forward*v,y+along*v-forward*u],
+    seat:offset=>({x,y,yaw,offset,seatHeight:.448}),
+  };
+}
+const westBench=bench(-21.56,-31.15,62);
+const southBench=bench(-17.02,-39.99,165);
+const libraryBench=bench(46.39,-130.73,-116);
+
+// Approach in single file, then turn in place and sit. Remain at the shoe
+// position for proximity tests. Rendering uses the seat centre as its pivot.
+function benchVisit(a,b,place,first,second,code) {
+  const visitors=[a,b].map((actor,i)=>{
+    const offset=i ? -.45 : .45, seat=place.seat(offset);
+    const points=i ? second : first;
+    const leg=path([...points,place.at(offset,.40)]);
+    actor.walk(leg,0,leg.length,actor.time+leg.length/(i?1.35:1.4));
+    const arrival=actor.time;
+    actor.wait(arrival+.85);
+    return {actor,seat,leg,arrival};
+  });
+  const since=Math.max(a.time,b.time)+1.75;
+  for(const [i,{actor,seat,leg,arrival}] of visitors.entries()) {
+    const leaves=since+chat+(i ? 1.9 : 5.3);
+    actor.wait(leaves,seat.yaw);
+    actor.walk(leg,leg.length,0,leaves+leg.length/1.35);
+    const sample=actor.sample;
+    actor.sample=t=>{
+      const p=sample(t), d=Math.abs(p.distance-leg.length);
+      if(d>=1.5) return p;
+      p.seat={...seat};
+      p.benchBlend=1-d/1.5;
+      if(t<arrival || t>=leaves) return p;
+      if(t<arrival+.85) {
+        p.yaw=turn(p.yaw,seat.yaw,(t-arrival)/.85);
+        return p;
+      }
+      p.pose='sit'; p.yaw=seat.yaw;
+      p.weight=Math.min(1,(t-arrival-.85)/1.55,(leaves-t)/1.55);
+      p.look=(i ? 1 : -1)*p.weight*(.85+.08*Math.cos(1.7*(t-since)));
+      return p;
+    };
+  }
+  const end=Math.max(a.time,b.time)+3;
+  a.wait(end,a.homeYaw); b.wait(end,b.homeYaw);
+  return {a,b,since,code,duration:end};
+}
+
+function plazaBreak() {
+  const a=track('nora',nora), b=track('eli',eli), at=westBench.at;
+  b.wait(2.4);
+  // Pass the planter on the open side. The first walker sidesteps to the
+  // far end of the slats before the second walker reaches the near end.
+  const shared=[coord(nora),at(1.1,2.29),at(0,2.18)];
+  return benchVisit(a,b,westBench,
+    [...shared,at(-.26,1.48),at(-.25,.8),at(.05,.464)],
+    [coord(eli),[-18.16,-28.53],[-18.58,-29.42],...shared,at(-.43,1.86)],'SL');
+}
+
+function southBreak() {
+  const front=homePose('marcus'), rear=homePose('mei'), at=southBench.at;
+  const a=track('marcus',front), b=track('mei',rear);
+  const axis=trails.get('BV')[1];
+  b.wait(3.5);
+  const cut=[lane(axis,9.5),[-19.28,-37.76]];
+  return benchVisit(a,b,southBench,
+    [coord(front),lane(axis,8.3,.88),...cut,at(.45,1.52)],
+    [coord(rear),hub,lane(axis,1.5,-.88),lane(axis,8.3,-.88),...cut,at(-.45,1.52)],'SL');
 }
 
 // The first walker explores a little farther and doubles back. The second
@@ -75,16 +149,19 @@ function excursion(west,code,back,intro=false) {
   const a=track(leader,!west && intro?{x:-5.5,y:-35.7,yaw:-2.16}:front);
   const b=track(follower,rear);
   const points=trails.get(code), axis=points[1];
-  const shared=[lane(axis,9.5),...points.slice(west?1:2)];
-  const first=path([coord(front),lane(axis,8.3,west ? .88 : -.88),...shared]);
-  const second=path([coord(rear),...(west?[hub,lane(axis,1.5,-.88)]:[[-13.118,-28.70],[-12.45,-29.3],coord(front)]),
-    lane(axis,8.3,-.88),...shared]);
+  const shared=[lane(axis,9.5),...points.slice(west?1:2,code==='AC'?-1:undefined)];
+  const lead=[coord(front),lane(axis,8.3,west ? .88 : -.88),...shared];
+  const follow=[coord(rear),...(west?[hub,lane(axis,1.5,-.88)]:[[-13.118,-28.70],[-12.45,-29.3],coord(front)]),
+    lane(axis,8.3,-.88),...shared];
   if(!west && intro) {
     const arrival=path([coord(a.point),lane(axis,8.3,-.88),coord(front)]);
     a.walk(arrival,0,arrival.length,5.8);
   }
   a.wait(intro?(west?8.5:10.5):2,front.yaw);
   b.wait(intro?(west?12.5:16.5):7);
+  if(code==='AC') return benchVisit(a,b,libraryBench,
+    [...lead,libraryBench.at(.45,1.42)],[...follow,libraryBench.at(-.45,1.42)],code);
+  const first=path(lead), second=path(follow);
   a.walk(first,0,first.length,a.time+first.length/1.4);
   a.wait(a.time+2.4);
   a.walk(first,first.length,first.length-back,a.time+back/1.3);
@@ -141,16 +218,19 @@ function plaza(fraction,reverse,swap=false) {
 }
 
 const pairs=new Map();
-function schedule(open,visits) {
-  const period=visits.reduce((n,v)=>n+v.duration,0);
+function schedule(open,visits,rest) {
+  // Insert the break only after the first outing. This keeps the initial
+  // welcome and early crossings unchanged in every room.
+  const all=rest ? [...visits,rest] : visits;
+  const period=all.reduce((n,v)=>n+v.duration,0);
   for(const key of ['a','b']) {
     const other=key==='a'?'b':'a';
-    pairs.set(open[key].id,{open,visits,period,key,partner:open[other].id,
-      metres:visits.reduce((n,v)=>n+v[key].distance,0)});
+    pairs.set(open[key].id,{open,visits,rest,period,key,partner:open[other].id,
+      metres:all.reduce((n,v)=>n+v[key].distance,0)});
   }
 }
-schedule(opening(),[plaza(.03,false),plaza(.33,true,true),plaza(.13,false,true),plaza(.6,true)]);
-schedule(excursion(true,'BV',1.65,true),[['IC',4],['HW',6],['BV',1.65],['EV',5],['SW',8],['AA',7]].map(([code,m])=>excursion(true,code,m)));
+schedule(opening(),[plaza(.03,false),plaza(.33,true,true),plaza(.13,false,true),plaza(.6,true)],plazaBreak());
+schedule(excursion(true,'BV',1.65,true),[['IC',4],['HW',6],['BV',1.65],['EV',5],['SW',8],['AA',7]].map(([code,m])=>excursion(true,code,m)),southBreak());
 schedule(excursion(false,'HL',5,true),[['AC',5],['KW',7],['HL',5],['SRC',6],['JF',6]].map(([code,m])=>excursion(false,code,m)));
 
 function offset(seed,epoch,n) {
@@ -161,7 +241,7 @@ function offset(seed,epoch,n) {
 export function strollAt(id,seconds,seed=0) {
   const pair=pairs.get(id);
   if(!pair) return null;
-  const {open,visits,period,key,partner,metres}=pair;
+  const {open,visits,rest,period,key,partner,metres}=pair;
   const t=Number.isFinite(seconds)?Math.max(0,seconds):0;
   let start=0, distance=0, scene=open;
   if(t>=open.duration) {
@@ -169,9 +249,10 @@ export function strollAt(id,seconds,seed=0) {
     start=open.duration+epoch*period;
     distance=open[key].distance+epoch*metres;
     const n=visits.length, first=offset(seed,epoch,n);
-    for(let i=0;i<n;i++) {
-      scene=visits[(first+i)%n];
-      if(start+scene.duration>t || i===n-1) break;
+    const count=rest ? n+1 : n;
+    for(let i=0,j=0;i<count;i++) {
+      scene=rest && i===1 ? rest : visits[(first+j++)%n];
+      if(start+scene.duration>t || i===count-1) break;
       start+=scene.duration; distance+=scene[key].distance;
     }
   }

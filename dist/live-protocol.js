@@ -1,11 +1,18 @@
 // One ephemeral room for a Node WebSocket server or a hibernating Durable Object.
 // Identity is a server-issued connection ID. Display profiles are self-reported.
-import { expeditions, guidesOnline } from './live-expeditions.js?v=551a6b60f8';
-import { guideAnswer } from './live-dialogue.js?v=551a6b60f8';
-import { campusLife } from './campus-life.js?v=551a6b60f8';
+import { expeditions, guidesOnline } from './live-expeditions.js?v=775537e84d';
+import { guideAnswer } from './live-dialogue.js?v=775537e84d';
+import { campusLife } from './campus-life.js?v=775537e84d';
+import { festivalRoom } from './festival-room.js?v=775537e84d';
+import { wearableOptions } from './wearable-options.js?v=775537e84d';
+import { roomReactions,offerLife } from './room-reactions.js?v=775537e84d';
+import { stampStops,fullBook,canStamp } from './trail-book.js?v=775537e84d';
+import { avatarIds } from './campus-people.js?v=775537e84d';
+import { hostById,hostReply } from './festival-people.js?v=775537e84d';
+import { activityReply } from './campus-conversation.js?v=775537e84d';
 export const LIVE_LIMIT = 20;
 export const LIVE_COLORS = Object.freeze(['#58dcc7','#ffbb62','#a595f9','#62baff','#fa8094','#a8d46f']);
-const avatars = guidesOnline;
+const avatars = avatarIds;
 const maxBytes = 4096;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8',{fatal:true});
@@ -37,13 +44,14 @@ function profile(msg) {
   const year = msg.year === undefined ? '' : msg.year;
   if (!name || !key(name) || major===null || typeof year!=='string' || (year!=='' && !/^\d{4}$/.test(year))) return null;
   if (!avatars.includes(msg.avatar) || !LIVE_COLORS.includes(msg.color)) return null;
-  return {name,year,major,avatar:msg.avatar,color:msg.color};
+  if (msg.wear!=null && msg.wear!=='' && !wearableOptions.some(v=>v.id===msg.wear)) return null;
+  return {name,year,major,avatar:msg.avatar,color:msg.color,...(msg.wear?{wear:msg.wear}:{})};
 }
 
 const inside = (x,y) => Number.isFinite(x) && Number.isFinite(y) && x>=-1167 && x<=1165 && y>=-1388 && y<=1388;
 function pose({x,y,yaw,walking}) {
   if (!inside(x,y) || !Number.isFinite(yaw) || typeof walking!=='boolean') return null;
-  return {x,y,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),walking};
+  return {x,y,yaw:Math.abs(yaw)<=Math.PI?yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),walking};
 }
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 
@@ -83,11 +91,15 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
   const players = new Map();
   const life=campusLife();
   const trips=expeditions({players,now,broadcast,spawn,life});
+  const festival=festivalRoom({players,now,broadcast,life,trips});
+  const reactions=roomReactions({peers,players,trips,festival,life,send,broadcast,take});
+  const locate=(id,t)=>festival.position(id,t)||(guidesOnline.includes(id)?trips.resolve(id,t):trips.locate(id,t));
   function disconnect(peer) {
     const state = peers.get(peer);
     if (!state) return false;
     peers.delete(peer);
     if (state.player) {
+      festival.disconnect(state.player.id);
       trips.drop(state.player.id);
       players.delete(state.player.id);
       broadcast({type:'leave',id:state.player.id});
@@ -131,8 +143,8 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
   function spawn(target,visitor) {
     let best, maxGap = -1;
     const t=now();
-    const occupied=[...players.values()].filter(p=>p!==visitor).map(p=>trips.locate(p.id,t));
-    for (const g of guidesOnline) occupied.push(trips.resolve(g,t));
+    const occupied=[...players.values()].filter(p=>p!==visitor).map(p=>locate(p.id,t));
+    for (const g of avatars) occupied.push(locate(g,t));
     for (const place of arrivals(target)) {
       let gap = Infinity;
       for (const p of occupied) gap=Math.min(gap,distance(place,p));
@@ -149,9 +161,10 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
     const uid = String(id());
     if (!uid || players.has(uid)) return error(peer,'invalid');
     if (!players.size) life.start(now());
+    festival.expire(now());
     trips.expire();
     const player = {id:uid,...info,...spawn()};
-    if (!send(peer,{type:'welcome',self:player,players:[...players.values()],stage:trips.summary()})) return false;
+    if (!send(peer,{type:'welcome',self:player,players:[...players.values()],stage:trips.summary(),activities:festival.list()})) return false;
     state.player = player;
     players.set(uid,player);
     broadcast({type:'join',player},peer);
@@ -159,9 +172,17 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
   }
   function ask(peer,state,p,msg,t) {
     const guide=msg.guide, text=clean(msg.text,240);
-    if (!guidesOnline.includes(guide) || !text || !key(text)) return error(peer,'invalid');
+    if (!avatars.includes(guide) || !text || !key(text)) return error(peer,'invalid');
     if (!take(state,'ask',t,2400) || !take(state,'chat',t,1000)) return error(peer,'rate');
     const lang=msg.lang==='zh'?'zh':'en';
+    const host=hostById.get(guide);
+    const response=activityReply(guide,text,lang,festival.get(p.id));
+    if(host || response) {
+      state.context=null;
+      broadcast({type:'question',id:p.id,guide,text});
+      broadcast({type:'answer',id:p.id,guide,...(response||hostReply(host,text,lang))});
+      return true;
+    }
     const context=state.context;
     const previous=context?.guide===guide && t-context.at<120000 ? context.destination : null;
     const answer=guideAnswer(guide,text,lang,previous);
@@ -182,10 +203,41 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
     const p = state.player;
     if (!p) return error(peer,'join');
     if (trips.active) trips.expire();
+    if (festival.size) festival.expire(t);
+    if (msg.type==='emote' || msg.type==='highfive') {
+      const reason=reactions.act(state,msg,t);
+      return reason?error(peer,reason):true;
+    }
+    if (msg.type==='festival') {
+      const reason=festival.action(state,msg,t,take);
+      if(reason==='repeat') return false;
+      return reason?error(peer,reason):true;
+    }
+    if (msg.type==='style') {
+      if (!take(state,'style',t,600,1800)) return error(peer,'rate');
+      if (msg.wear!=='' && !wearableOptions.some(v=>v.id===msg.wear)) return error(peer,'invalid');
+      if ((p.wear||'')===msg.wear) return true;
+      if(msg.wear) p.wear=msg.wear;
+      else delete p.wear;
+      broadcast({type:'style',id:p.id,wear:msg.wear});
+      return true;
+    }
+    if (msg.type==='stamp') {
+      if (!take(state,'stamp',t,800)) return error(peer,'rate');
+      const site=stampStops.find(s=>s.id===msg.stop);
+      if (!site || festival.playing(p.id)) return error(peer,'invalid');
+      const guide=trips.save(p.id)?.guide;
+      if (!canStamp(site,locate(p.id,t),guide && trips.resolve(guide,t))) return error(peer,'tooFar');
+      if (p.stamps & site.bit) return true;
+      p.stamps=(p.stamps||0)|site.bit;
+      broadcast({type:'stamp',id:p.id,stop:site.id,stamps:p.stamps});
+      return true;
+    }
     if (msg.type==='ask') return ask(peer,state,p,msg,t);
     if (msg.type==='crossing') {
       if (!take(state,'crossing',t,3000) || trips.riding(p.id) ||
-          trips.leading(msg.a) || trips.leading(msg.b)) return false;
+          trips.leading(msg.a) || trips.leading(msg.b) || festival.playing(p.id) ||
+          festival.reserved(msg.a) || festival.reserved(msg.b)) return false;
       const event=life.crossing(msg.a,msg.b,t,p);
       if(!event) return false;
       life.applyCrossing(event);
@@ -194,7 +246,7 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
     }
     if (msg.type==='near') {
       if (!take(state,'near',t,1500) || t<(state.until.greeting||0) ||
-          trips.riding(p.id) || trips.leading(msg.guide)) return false;
+          trips.riding(p.id) || trips.leading(msg.guide) || festival.playing(p.id) || festival.reserved(msg.guide)) return false;
       const hello=life.greet(msg.guide,p,t);
       if (!hello) return false;
       state.until.greeting=t+23000;
@@ -202,6 +254,7 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
       return true;
     }
     if (msg.type==='tour') {
+      if(festival.reserved(msg.guide) || festival.playing(p.id)) return error(peer,'inActivity');
       if (!take(state,'tour',t,2000)) return error(peer,'rate');
       const reason=trips.board(p,msg.guide,msg.destination);
       if(reason) return error(peer,reason);
@@ -215,7 +268,7 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
     if (msg.type==='move') {
       if (!take(state,'move',t,200,1200)) return error(peer,'rate');
       // Delayed packets sent before the boarding acknowledgement are stale.
-      if (trips.riding(p.id)) return false;
+      if (trips.riding(p.id) || festival.playing(p.id)) return false;
       const next = pose(msg);
       // 8 m/s with a 3.2 m burst for uneven frame delivery. An invalid
       // position gets a private correction and is never broadcast.
@@ -234,9 +287,10 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
       if (!take(state,'wave',t,1000)) return error(peer,'rate');
       broadcast({type:'wave',id:p.id});
     } else if (msg.type==='meet') {
-      const target = guidesOnline.includes(msg.id) ? trips.resolve(msg.id) : trips.locate(msg.id);
+      const target = locate(msg.id,t);
       if (!target || msg.id===p.id) return error(peer,'target');
       if (!take(state,'meet',t,2000)) return error(peer,'rate');
+      festival.release(p.id,t);
       trips.drop(p.id);
       const at = spawn(target,p);
       Object.assign(p,at);
@@ -247,17 +301,24 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
   }
 
   // Server-side socket attachments only. Reconstruct a fresh record with
-  // named fields. No greeting, transcript, IP address or foreign socket data.
+  // named fields. Retain no chat text, private model settings or IP addresses.
   function snapshot(peer) {
     const s = peers.get(peer);
-    return s ? {player:s.player && {...s.player},until:{...s.until},
-      ride:s.player && trips.save(s.player.id),context:s.context || null,
-      street:s.player && life.snapshot(now())} : null;
+    if(!s) return null;
+    const t=now();
+    // Expired bucket debt is never needed after waking the room. Discard
+    // it to leave space for longer Unicode names and the group itinerary.
+    const until=Object.fromEntries(Object.entries(s.until).filter(([,v])=>v>t));
+    return {player:s.player && {...s.player},until,
+      ...(s.offer && t-s.offer.at<=offerLife?{offer:s.offer}:{}),
+      ride:s.player && trips.save(s.player.id),context:s.context && t-s.context.at<120000?s.context:null,
+      street:s.player && life.snapshot(t),activity:s.player && festival.get(s.player.id)};
   }
   function restore(peer,saved) {
     if (peers.has(peer) || peers.size>=LIVE_LIMIT || !saved?.until) return false;
     const until = {};
-    for (const kind of ['total','move','distance','chat','wave','meet','ask','tour','near','greeting','crossing']) {
+    for (const kind of ['total','move','distance','chat','wave','meet','ask','tour','near','greeting','crossing',
+        'dayJoin','dayInvite','sip','clap','pose','shutter','stamp','style','emote','highfive','received','offer']) {
       const t = saved.until[kind];
       if (t===undefined) continue;
       if (!Number.isFinite(t)) return false;
@@ -270,19 +331,25 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
       const info = profile(p), at = pose(p);
       if (!info || !at || taken(info.name)) return false;
       player = {id:p.id,...info,...at};
+      if(Number.isInteger(p.stamps) && p.stamps>0 && p.stamps<=fullBook) player.stamps=p.stamps;
       if(!players.size) {
         life.restore(saved.street,now());
         if(life.epoch===undefined) life.start(now());
       }
       players.set(p.id,player);
       trips.restore(p.id,saved.ride);
+      if(!trips.riding(p.id) || saved.activity?.kind==='free') festival.restore(p.id,saved.activity,now(),until);
     }
     const c=saved.context;
     const context=c && guidesOnline.includes(c.guide) && typeof c.destination==='string' &&
       c.destination.length<=32 && Number.isFinite(c.at) && c.at<=now()
       ? {guide:c.guide,destination:c.destination,at:c.at} : null;
-    peers.set(peer,{player,until,context});
+    const pending=saved.offer;
+    const offer=player && typeof pending?.target==='string' && pending.target.length<=64 &&
+      Number.isFinite(pending.at) && pending.at<=now() && now()-pending.at<=offerLife
+      ? {target:pending.target,at:pending.at} : null;
+    peers.set(peer,{player,until,context,offer});
     return true;
   }
-  return {connect,message,disconnect,snapshot,restore,get revision(){return life.revision;},get size(){return players.size;}};
+  return {connect,message,disconnect,snapshot,restore,get revision(){return life.revision+festival.revision+reactions.revision;},get size(){return players.size;}};
 }
