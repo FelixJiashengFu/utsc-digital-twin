@@ -266,3 +266,61 @@
   #liveHUD #liveGuidePanel {top:12px;max-height:calc(100dvh - 24px);}
   #liveHUD #liveOnTour {top:60px;}
 }
+
+/* The six profiles are accessible from the room only. */
+body:not(.live-active) #guideDialog #guidePeople .live-only-person {display:none;}
+.live-active #guideDialog #guidePeople {flex:1;max-width:100%;overflow:auto;gap:4px;padding:5px 2px;scrollbar-width:thin;}
+.live-active #guideDialog #guidePeople button {min-width:43px;padding:3px 2px;}
+.live-active #guideDialog #guidePeople img {width:34px;height:34px;}
+#liveFaces {gap:10px;}
+#liveFaces button {width:37px;height:37px;flex:none;}
+#liveHUD #liveExperts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+#liveHUD #liveExperts button {padding:7px 2px;gap:4px;}
+#liveExperts img {width:39px;height:39px;}
+#liveBiography small {font-variant-numeric:tabular-nums;}
+.street-options {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;}
+.street-options label {display:flex;align-items:center;margin:0;border:0;padding:6px;gap:7px;cursor:pointer;color:#daebf7;}
+.street-options input {appearance:auto;width:17px;height:17px;accent-color:#77e2cd;cursor:pointer;}
+#liveHUD #liveStroll {min-height:34px;padding:5px 12px;color:#a8f4e6;font-size:13px;}
+#liveStroll:disabled {opacity:.48;}
+#liveHUD #liveOverhear {position:absolute;bottom:calc(var(--margin) + 59px);right:var(--margin);display:flex;
+  align-items:center;gap:12px;padding:10px 15px;max-width:min(390px,100% - 24px);border-radius:16px;box-shadow:var(--shadow);
+  background:var(--glass);text-align:left;}
+#liveHUD #liveOverhear:hover {background:#1f425e;}
+#liveHUD:has(#liveGuidePanel:not([hidden])) #liveOverhear {display:none;}
+#liveDuo {display:flex;isolation:isolate;flex:none;}
+#liveDuo img {width:34px;height:34px;border-radius:50%;border:2px solid #17283c;}
+#liveDuo img + img {margin-left:-10px;z-index:-1;}
+#liveConversation {display:grid;gap:3px;min-width:0;}
+#liveConversation b {color:#90f0db;font-size:13px;}
+#liveConversation span {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  color:#e3eefb;font-weight:500;font-size:13px;line-height:1.35;}
+#liveHUD .street-line {border-color:#ffc67a;}
+@media(max-width:1000px),(max-height:580px) {
+  #liveHUD:has(:is(aside,#livePlan):not([hidden])) #liveOverhear {display:none;}
+}
+@media(max-width:680px) {
+  #liveHUD #liveOverhear {bottom:168px;width:calc(100vw - 24px);padding:8px 11px;gap:8px;}
+  #liveHUD:has(#liveFollowing:not([hidden])) #liveOverhear {bottom:205px;}
+  #liveFaces {display:grid;grid-template-columns:repeat(2,1fr);align-content:center;justify-items:center;gap:9px;width:max-content;height:100%;}
+  #liveFaces button {width:33px;height:33px;}
+  #liveStyle {width:36%;height:90%;gap:10px;padding:20px 8px 4px 2px;align-items:center;}
+  #liveColors {height:90%;}
+  #livePreview {width:65%;}
+  .live-active #guideDialog #guidePeople button {min-width:35px;}
+  .live-active #guideDialog #guidePeople img {width:28px;height:28px;}
+  .live-active #guideDialog #guidePeople {gap:1px;}
+}
+@media(max-height:665px) and (max-width:680px) {
+  #liveStyle {padding:12px 6px 0 0;width:38%;height:100%;gap:7px;}
+  #liveFaces button {width:29px;height:29px;}
+  #liveColors {height:84%;}
+  #liveColors button {width:13px;height:13px;}
+}
+@media(max-width:370px) {
+  #liveFaces button {width:29px;height:29px;}
+  #liveStyle {padding-right:6px;}
+}
+@media(max-height:500px) {
+  #liveHUD #liveOverhear,#liveHUD:has(#liveFollowing:not([hidden])) #liveOverhear {width:min(276px,47vw);top:60px;bottom:auto;right:10px;}
+}

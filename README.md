@@ -15,51 +15,71 @@ with local three.js assets. Campus geometry is a snapshot from **October 2026**.
 [**Start a group**](https://felixjiashengfu.github.io/utsc-digital-twin/?join=new) ·
 [**新建小组**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&join=new)
 
-Select **Join live campus**, pick a nickname, avatar and outfit colour, then choose **Enter campus** to meet other
-visitors near the Student Centre. Walk with **WASD** or the phone joystick, drag to look
-around and wave or chat. Open **Here now** to move beside a friend, follow them or mute them.
-Choose **Walk to a building** to lead the way. Friends can select **Walk together** beside your name.
+Select **Join live campus**, choose one of **six playable avatars**, an outfit colour and a nickname,
+then choose **Enter campus**. Meet friends near the Student Centre. Walk with **WASD** or the phone
+joystick and drag to look around. To lead friends to class, choose **Walk to a building**.
+Friends can open **Here now** and select **Walk together** beside your name.
 
 Each room holds up to **20 visitors**. **Anyone with the group link can join.** Choose
 **Invite** inside the room to copy its link. Class year and major are optional and unverified.
 The room shares your profile, virtual position and messages. Joining needs no GPS or model key.
 
-A guide welcomes you by nickname. In **Room chat**, try `@Mei Where’s the library?`
-Choose **Lead us to AC** below the answer to open the walk planner. Or open **AI guides**
-and choose Mei’s Student life tour, Marcus’s North campus science tour, Olivia’s Campus history
-tour or a round trip to any of 45 mapped buildings. Choose **Lead a group** to start.
-Friends can select the active tour banner and **Join this walk** even after departure.
-Move manually or select **Leave this walk** to step out without leaving the room.
-
-点「多人校园」，选昵称、人物和衣服颜色，点「进入校园」在学生中心旁碰面。用 WASD 或手机摇杆走动，拖动转向。
-点在线人数可选「去找对方」「一起走」或「静音」。一人点「去教学楼」选目的地，其他人点「一起走」跟上。
+点「多人校园」，从 **6 个可控形象**中选一个，设置衣服颜色和昵称。点「进入校园」，在学生中心旁和朋友碰面。
+用 WASD 或手机摇杆走动，拖动转向。一人点「去教学楼」选目的地，其他人点在线人数，选领路人旁的「一起走」跟上。
 每间最多 **20 人**。进组后点「邀请朋友」复制房间链接，**拿到链接的人都能加入**。
 毕业年份和专业选填，身份未经核验。房间内可见你的资料、虚拟位置和发言，加入无需定位或模型密钥。
 
-进房后，向导会用昵称欢迎你。试着在「房间聊天」里问 `@Mei 图书馆在哪儿？`，
-点回复下方的「带大家去 AC」即可选路线。打开「AI 向导」，可以跟 Mei 逛校园生活区、
-跟 Marcus 看北校区理科楼、跟 Olivia 听校园建筑往事，也可以指定 45 栋建筑中的任意一栋往返。
-点「发起组团游览」后，朋友随时可以点顶部队伍提示，选「加入这支队伍」。
-自己走动或点「退出队伍」即可离队，人仍留在房间里。
-
 ![A guide welcomes visitors at the Student Centre · 向导在学生中心迎接新访客](docs/live-welcome.png)
 
-**Room questions and answers are visible to everyone in the room.** They use the built-in
-campus guidebook, with no shared cloud model or visitor API charges. **Private · API**
-opens your own conversation. Only a model you configure receives private model requests.
+### Meet a guide on the path · 在路上偶遇向导
 
-**房间内的提问和回答对全房间可见。** 公开问答使用内置校园资料，没有共享云端模型，
-不会调用访客的 API 密钥。「私聊 · API」可单独向向导提问，模型请求只发往你自己配置的服务。
+Outdoors volunteer **Nora**, campus radio host **Eli** and arts alumna **Iris** join Mei, Marcus
+and Olivia in the live campus. The **six guides** walk the paths, stop to talk to one another
+and may turn to greet you by nickname. Tap **Join them** on a nearby conversation to move closer.
+Open **AI guides** to see a guide’s activity and current distance. Choose **Meet** to move beside
+them or **Walk along** to follow a free guide. Turn off **Nearby chat** here for a quieter walk.
 
-Look for the welcome sign, benches, bikes, planters and murals around the Student Centre.
-These Blender models add street-level detail. Their placements are illustrative.
-在学生中心附近还可以看到用 Blender 制作的迎宾牌、长椅、自行车、花箱和壁画，位置为场景示意。
+户外社团的 **Nora**、校园电台的 **Eli** 和艺术专业校友 **Iris** 加入了 Mei、Marcus 和 Olivia 的行列。
+**6 位向导**会在路上偶遇、停下交谈，遇见你也可能转身挥手，叫出你的昵称。
+点双人对话上的「去看看」就能靠近他们。打开「AI 向导」，可查看所选向导的动态和实时距离，
+点「会合」到对方身边，或选「随行散步」跟着空闲的向导走。想安静逛校园，可在这里关闭「附近交谈」。
+
+![Nora and Eli meet on a campus path · Nora 和 Eli 在校园步道上偶遇](docs/street-meeting.png)
+
+### Choose a walk · 选一条路线
+
+In **Room chat**, try `@Mei Where’s the library?` and select **Lead us to AC** below the answer.
+In **AI guides**, each guide offers a [different themed walk](docs/live.md#group-routes--组团路线).
+Explore the valley with Nora, revisit student hangouts with Eli or sketch campus buildings with Iris.
+Any guide can also lead a round trip to one of **45 buildings**. Choose **Lead a group** to start.
+Friends can select the tour banner and **Join this walk** even after departure.
+
+在「房间聊天」里问 `@Mei 图书馆在哪儿？`，点回复下方的「带大家去 AC」即可选路线。
+「AI 向导」提供 **6 条主题路线**。可以跟 Mei 体验校园生活、跟 Marcus 看北校区理科楼、跟 Olivia 听校园建筑往事，
+也可以跟 Nora 逛河谷、跟 Eli 找同学聚会的地方、跟 Iris 画建筑速写。每位向导都能带队往返 **45 栋建筑**中的任意一栋。
+点「发起组团游览」出发，朋友可以点顶部队伍提示，选「加入这支队伍」中途跟上。
+
+**Everyone in the room sees public questions and answers.** Nearby dialogue and room replies use
+free built-in scripts and campus facts, with no model calls. **Private · API** keeps your conversation
+out of the room. If you connect a model, your chosen service receives the question, recent private
+messages and relevant campus context. The provider may charge for requests.
+
+**公开提问和回答对全房间可见。** 路遇交谈和房间问答免费，使用内置台词和校园资料，不调用模型。
+「私聊 · API」的消息和密钥不会广播到房间。若接入模型，你配置的服务会收到问题、近期私聊和相关校园资料，可能产生费用。
+
+Look for the new [Blender scenes](tools/blender-commons.py) along the way. The coffee cart, book swap,
+patio tables, club boards and carbon sculptures are fictional additions to the map.
+沿途可以找找五类新增的 Blender 场景，包括咖啡车、换书摊、遮阳伞桌椅、社团公告栏和碳原子雕塑。设施和位置均为场景设计。
 
 ![Visitors walking together by the Student Centre · 学生中心旁的多人校园](docs/live-campus.png)
 
-[Controls, privacy and hosting · 操作、隐私与部署](docs/live.md)
+[Controls, privacy and hosting · 操作、隐私与部署](docs/live.md) ·
+[Character models and portraits · 人物建模与头像制作](docs/campus-people.md)
 
 ## Meet the guides · 校园数字人
+
+The standalone map has three guides, Mei, Marcus and Olivia. [Join the live campus](docs/live.md)
+to meet all six. 单人地图可与 Mei、Marcus 和 Olivia 互动，进入[多人校园](docs/live.md)可遇见全部六位向导。
 
 [**Walk to IC with Mei**](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=mei&walk=IC) ·
 [**跟 Marcus 去 EV**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=marcus&walk=EV) ·
@@ -179,8 +199,12 @@ tools/qa-walks.mjs    browser checks for motion, meetings, AI turns, escort cont
 tools/qa-live.mjs     two browser sessions in a fresh live room, with keyboard and touch controls
 tools/qa-live-walk.mjs  group invitation, duplicate name and paired walk towards IC
 tools/qa-live-guides.mjs  shared guide answers, joining a moving group and stopping at SL
+tools/qa-encounters.mjs  browser checks for encounters on the live campus
 tools/make-live-trails.mjs  shared outdoor paths and bilingual stop details for live guides
 tools/blender-campus.py  generate the campus furniture asset in Blender
+tools/blender-commons.py  build five types of campus gathering spots and landmarks
+tools/blender-people.py   create Nora, Eli and Iris from the bundled rigs
+tools/render-companions.mjs  render the new characters’ WebP portraits from a local preview
 tools/check-live-protocol.mjs  offline validation of profiles, movement, chat and room limits
 tools/check-roam.mjs  simulated encounters, spacing, departures and handoff after a guided walk
 tools/check-escort.mjs outdoor routing and clearance checks
@@ -195,6 +219,7 @@ src/guides/          locally served rigs, portraits, campus backdrops and charac
 src/guide*.js        actors, roaming, conversations, camera follow, bilingual UI and text model adapters
 src/escort-path.js   outdoor routes and distance-based movement along mapped paths
 src/live*.js         live room client, translated labels and shared room protocol
+src/campus-*.js      multiplayer characters, shared strolls, encounters and bilingual street dialogue
 src/visitor-*.js     player rigs, camera, movement and following
 live/                WebSocket service with one Cloudflare Durable Object per room
 dist/                the published site; .github/workflows/pages.yml deploys it on every push to main
@@ -220,7 +245,8 @@ To test the published walks, run
 For multiplayer, `npm run qa:live` opens two clients in a new room and uses the configured
 WebSocket service, including when the map runs on localhost.
 Run `node tools/qa-live-guides.mjs https://felixjiashengfu.github.io/utsc-digital-twin/`
-to check a real group tour. See [live setup](docs/live.md) for offline and Worker checks.
+to check a real group tour or `node tools/qa-encounters.mjs http://localhost:8642/` to check
+street encounters in the local preview. See [live setup](docs/live.md) for offline and Worker checks.
 离线核对向导问答、路径和队伍同步的方法见[多人校园测试](docs/live.md)。
 To exercise a local Ollama relay, use `node tools/qa-guides.mjs http://127.0.0.1:PORT/ --live-ollama`
 with the port printed at startup.
@@ -262,7 +288,7 @@ During a guided walk, press **Space** with the scene focused to pause or resume.
 - Building codes from the UTSC campus map (v18, 2024); the facts in `tools/curated.mjs` list their sources.
 - Live weather from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 - three.js © three.js authors, MIT licence (`src/vendor/THREE-LICENSE.txt`).
-- The three guides use the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
+- The six live campus characters use three rigs from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
   and motion capture via [Avatar Studio](https://github.com/memoriesrohit/avatar-studio/tree/2fd9ec82fbe1613d40ae38aadcca3f410725f740).
   Both are MIT licensed. See [notices and source models](src/guides/LICENSE.txt).
   The guide portraits are renders of those rigs. Their backgrounds are views of this campus model.

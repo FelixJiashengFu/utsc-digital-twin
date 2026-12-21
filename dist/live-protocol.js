@@ -1,10 +1,11 @@
 // One ephemeral room for a Node WebSocket server or a hibernating Durable Object.
 // Identity is a server-issued connection ID. Display profiles are self-reported.
-import { expeditions, guidesOnline } from './live-expeditions.js?v=a6749fbde5';
-import { guideAnswer } from './live-dialogue.js?v=a6749fbde5';
+import { expeditions, guidesOnline } from './live-expeditions.js?v=551a6b60f8';
+import { guideAnswer } from './live-dialogue.js?v=551a6b60f8';
+import { campusLife } from './campus-life.js?v=551a6b60f8';
 export const LIVE_LIMIT = 20;
 export const LIVE_COLORS = Object.freeze(['#58dcc7','#ffbb62','#a595f9','#62baff','#fa8094','#a8d46f']);
-const avatars = ['mei','marcus','olivia'];
+const avatars = guidesOnline;
 const maxBytes = 4096;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8',{fatal:true});
@@ -80,7 +81,8 @@ function take(state,kind,t,cost,capacity=cost) {
 export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
   const peers = new Map();
   const players = new Map();
-  const trips=expeditions({players,now,broadcast,spawn});
+  const life=campusLife();
+  const trips=expeditions({players,now,broadcast,spawn,life});
   function disconnect(peer) {
     const state = peers.get(peer);
     if (!state) return false;
@@ -128,10 +130,12 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
   }
   function spawn(target,visitor) {
     let best, maxGap = -1;
+    const t=now();
+    const occupied=[...players.values()].filter(p=>p!==visitor).map(p=>trips.locate(p.id,t));
+    for (const g of guidesOnline) occupied.push(trips.resolve(g,t));
     for (const place of arrivals(target)) {
       let gap = Infinity;
-      for (const p of players.values()) if (p!==visitor) gap = Math.min(gap,distance(place,trips.locate(p.id)));
-      for (const g of guidesOnline) gap=Math.min(gap,distance(place,trips.resolve(g)));
+      for (const p of occupied) gap=Math.min(gap,distance(place,p));
       if (gap>=1.15) return place;
       if (gap>maxGap) { best=place; maxGap=gap; }
     }
@@ -144,6 +148,7 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
     if (taken(info.name)) return error(peer,'duplicate');
     const uid = String(id());
     if (!uid || players.has(uid)) return error(peer,'invalid');
+    if (!players.size) life.start(now());
     trips.expire();
     const player = {id:uid,...info,...spawn()};
     if (!send(peer,{type:'welcome',self:player,players:[...players.values()],stage:trips.summary()})) return false;
@@ -178,6 +183,24 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
     if (!p) return error(peer,'join');
     if (trips.active) trips.expire();
     if (msg.type==='ask') return ask(peer,state,p,msg,t);
+    if (msg.type==='crossing') {
+      if (!take(state,'crossing',t,3000) || trips.riding(p.id) ||
+          trips.leading(msg.a) || trips.leading(msg.b)) return false;
+      const event=life.crossing(msg.a,msg.b,t,p);
+      if(!event) return false;
+      life.applyCrossing(event);
+      broadcast(event);
+      return true;
+    }
+    if (msg.type==='near') {
+      if (!take(state,'near',t,1500) || t<(state.until.greeting||0) ||
+          trips.riding(p.id) || trips.leading(msg.guide)) return false;
+      const hello=life.greet(msg.guide,p,t);
+      if (!hello) return false;
+      state.until.greeting=t+23000;
+      broadcast(hello);
+      return true;
+    }
     if (msg.type==='tour') {
       if (!take(state,'tour',t,2000)) return error(peer,'rate');
       const reason=trips.board(p,msg.guide,msg.destination);
@@ -228,12 +251,13 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
   function snapshot(peer) {
     const s = peers.get(peer);
     return s ? {player:s.player && {...s.player},until:{...s.until},
-      ride:s.player && trips.save(s.player.id),context:s.context || null} : null;
+      ride:s.player && trips.save(s.player.id),context:s.context || null,
+      street:s.player && life.snapshot(now())} : null;
   }
   function restore(peer,saved) {
     if (peers.has(peer) || peers.size>=LIVE_LIMIT || !saved?.until) return false;
     const until = {};
-    for (const kind of ['total','move','distance','chat','wave','meet','ask','tour']) {
+    for (const kind of ['total','move','distance','chat','wave','meet','ask','tour','near','greeting','crossing']) {
       const t = saved.until[kind];
       if (t===undefined) continue;
       if (!Number.isFinite(t)) return false;
@@ -246,6 +270,10 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
       const info = profile(p), at = pose(p);
       if (!info || !at || taken(info.name)) return false;
       player = {id:p.id,...info,...at};
+      if(!players.size) {
+        life.restore(saved.street,now());
+        if(life.epoch===undefined) life.start(now());
+      }
       players.set(p.id,player);
       trips.restore(p.id,saved.ride);
     }
@@ -256,5 +284,5 @@ export function createRoom({now=Date.now,id=()=>crypto.randomUUID()}={}) {
     peers.set(peer,{player,until,context});
     return true;
   }
-  return {connect,message,disconnect,snapshot,restore,get size(){return players.size;}};
+  return {connect,message,disconnect,snapshot,restore,get revision(){return life.revision;},get size(){return players.size;}};
 }

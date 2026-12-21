@@ -1,4 +1,6 @@
-import {guides} from './guidebook.js';
+import {liveCast as guides,companions} from './campus-people.js';
+import {campusLife} from './campus-life.js';
+import {passingHello,exchangeAt} from './campus-chat.js';
 import {guideAsset} from './guide-actors.js';
 import {liveTours,liveBuildings,makeTrip,homePose} from './live-paths.js';
 import {elapsed,riderPose} from './live-expeditions.js';
@@ -9,12 +11,15 @@ const building=id=>liveBuildings.find(b=>b.id===id);
 const personalTour=id=>liveTours.find(t=>t.guide===id);
 const label=(b,lang)=>(b.code ? b.code+' · ' : '')+(b[lang]||b.en);
 
-export function roomGuides({state,map,privateChat,surface,driver,players,strings,addMessage,send,
+export function roomGuides({state,map,friends,terrain,buildings,privateChat,surface,driver,players,strings,addMessage,send,
   showChat,hidePanels,meet,notice,button,node,resetView,muted}) {
   const panel=$('#liveGuidePanel'), toggle=$('#liveGuideBtn'), picker=$('#liveTrail');
   const status=$('#liveOnTour'), to=$('#liveTo'), input=$('#liveInput');
   const faces=$('#liveExperts'), log=$('#liveMessages');
   const people=new Map(), walks=new Map(), riders=new Map();
+  const street=campusLife(), social=$('#liveSocial'), listen=$('#liveOverhear'), stroll=$('#liveStroll');
+  const proximity=new Map(), recent=new Map();
+  let nextCheck=0,nextCaption=0,nextHello=0,nextCross=0,duoKey='',requested=null;
   let chosen='mei', local, offset=0, lastCaption='', boarding, leader, greeting, exiting;
   const clock=()=>performance.now()+offset;
   const me=()=>riders.get(local?.id);
@@ -39,6 +44,29 @@ export function roomGuides({state,map,privateChat,surface,driver,players,strings
     people.set(g.id,person);
     return person;
   });
+  const regulars=leaders.slice(0,-companions.length), alumni=leaders.slice(-companions.length);
+  const gap=p=>Math.hypot(p.x-local.x,p.y-local.y);
+  function biography() {
+    const p=people.get(chosen),s=strings(),w=walks.get(chosen);
+    const action=w ? s.walking+' · '+count(chosen)+' '+s.persons :
+      p.encounter ? s.meeting+' · '+people.get(p.encounter.partner).name :
+        p.returning?s.returning:s.walkingFree;
+    $('#liveBiography small').textContent=action+' · '+Math.round(gap(p))+' m';
+    stroll.textContent=driver.following===chosen?s.unfollow:s.stroll;
+    stroll.disabled=!!w;
+  }
+  stroll.onclick=()=>{
+    if (driver.following===chosen) driver.stop();
+    else if (!driver.follow(local,people.get(chosen))) return notice(strings().errors.blocked);
+    show(false);
+    $('#liveHUD').focus({preventScroll:true});
+  };
+  social.onchange=()=>{
+    if (!social.checked) {
+      listen.hidden=true;
+      for(const p of leaders) if(p.ambient) p.sayUntil=p.waveUntil=0;
+    }
+  };
   const lead=$('#liveLead');
   function routeInfo() {
     const s=strings(), id=picker.value;
@@ -59,7 +87,7 @@ export function roomGuides({state,map,privateChat,surface,driver,players,strings
     const s=strings(), expert=people.get(id), t=personalTour(id), w=walks.get(id);
     for(const el of faces.children) el.setAttribute('aria-pressed',String(el.dataset.guide===id));
     $('#liveBiography strong').textContent=expert.name+' · '+expert.role[state.lang];
-    $('#liveBiography small').textContent=w ? s.walking+' · '+count(id)+' '+s.persons : s.nearby;
+    biography();
     picker.replaceChildren(new Option(t.name[state.lang],t.id));
     const sorted=[...liveBuildings].sort((a,b)=>(a.code||'ZZ').localeCompare(b.code||'ZZ'));
     for(const b of sorted) picker.add(new Option(label(b,state.lang),b.id));
@@ -109,24 +137,26 @@ export function roomGuides({state,map,privateChat,surface,driver,players,strings
   $('#liveAsk').onclick=()=>ask(chosen);
   to.onchange=recipient;
   function outgoing(text) {
-    const mention=text.match(/^[@＠](mei|marcus|olivia|小梅|马库斯|奥利维亚)(?![a-z])[,，:：\s]*/i);
+    const mention=text.match(/^[@＠](mei|marcus|olivia|nora|eli|iris|小梅|马库斯|奥利维亚|诺拉|伊莱|艾瑞丝)(?![a-z])[,，:：\s]*/i);
     const typed=mention?.[1].toLowerCase();
-    const id=typed ? ({'小梅':'mei','马库斯':'marcus','奥利维亚':'olivia'}[typed]||typed) : to.value;
+    const id=typed ? ({'小梅':'mei','马库斯':'marcus','奥利维亚':'olivia','诺拉':'nora','伊莱':'eli','艾瑞丝':'iris'}[typed]||typed) : to.value;
     if(!id) return {type:'chat',text};
     const q=mention ? text.slice(mention[0].length).trim() : text;
     return {type:'ask',guide:id,text:q || (zh()?'你好':'Hello'),lang:state.lang};
   }
-  function say(id,text,{wave=false,action=null,reply=false,quiet=false}={}) {
+  function say(id,text,{wave=false,action=null,reply=false,quiet=false,ambient=false}={}) {
     const p=people.get(id);
     const now=performance.now();
+    p.ambient=ambient;
     p.bubble.textContent=text;
     p.sayUntil=now+Math.min(11000,Math.max(5400,text.length*(zh()?155:76)));
     p.waveUntil=wave ? now+2600 : 0;
     if(quiet) return;
     const row=addMessage(text,{...p,name:'AI · '+p.name});
     row.classList.add('guide-line');
+    if(ambient) row.classList.add('street-line');
     const actions=node('div','live-responses');
-    if (reply && wave && id==='mei') {
+    if (reply && wave && id==='mei' && !ambient) {
       for (const [name,draft] of zh() ? [['第一次来','第一次来，推荐先去哪儿？'],['校友回访','我是校友，想和老同学聚一聚。']] :
         [['First visit','It’s my first visit. Where should I start?'],['Alumni','I’m back on campus for a reunion.']]) {
         actions.append(button('',name,()=>ask(id,draft)));
@@ -143,7 +173,8 @@ export function roomGuides({state,map,privateChat,surface,driver,players,strings
     if(log.scrollHeight-log.scrollTop-log.clientHeight<98) log.scrollTop=log.scrollHeight;
   }
   function welcome(visitor) {
-    const id=leaders.find(g=>!walks.has(g.id))?.id || 'mei';
+    const free=leaders.filter(g=>!walks.has(g.id) && !g.encounter);
+    const id=free.find(g=>g.id==='mei' && gap(g)<5)?.id || free.sort((a,b)=>gap(a)-gap(b))[0]?.id || 'mei';
     const current=walks.get(id);
     const own=visitor===local;
     // A newcomer always gets a personal welcome. In a busy room nearby
@@ -164,6 +195,16 @@ export function roomGuides({state,map,privateChat,surface,driver,players,strings
   function receive(msg) {
     const p=players.get(msg.id);
     if (msg.type==='expeditions') return sync(msg);
+    if (msg.type==='crossing') return street.applyCrossing(msg);
+    if (msg.type==='hello') {
+      street.applyGreeting(msg.guide,msg.at,msg.yaw);
+      if (!p || !social.checked || muted.has(p.id) || (p!==local && gap(p)>12)) return;
+      const own=p===local, friend=people.get(msg.guide);
+      if (own) nextHello=clock()+24000;
+      if(!friend || (!own && !friend.ambient && friend.sayUntil>performance.now())) return;
+      say(friend.id,passingHello(friend.id,p.name,msg.at,state.lang),{wave:true,ambient:true,reply:own});
+      return;
+    }
     if (!p || muted.has(msg.id)) return;
     const expert=people.get(msg.guide);
     if(!expert) return;
@@ -178,6 +219,7 @@ export function roomGuides({state,map,privateChat,surface,driver,players,strings
   }
   function sync(data) {
     offset=data.serverNow-performance.now();
+    street.restore(data.street,data.serverNow);
     const previous=me();
     const retained=new Set(data.walks.map(w=>w.guide));
     for(const [id] of walks) if(!retained.has(id)) walks.delete(id);
@@ -216,22 +258,115 @@ export function roomGuides({state,map,privateChat,surface,driver,players,strings
   function enter(player,data) {
     local=player;
     for(const p of leaders) {
-      Object.assign(p,homePose(p.id),{mode:'idle',sayUntil:0,waveUntil:0});
+      Object.assign(p,homePose(p.id),{mode:'idle',sayUntil:0,waveUntil:0,lastLine:null,ambient:false,encounter:null});
       p.bubble.hidden=true;
       $('#liveTags').append(p.tag);
     }
     updateText();
     if(data) sync(data);
+    if(street.epoch===undefined) street.start(clock());
+    for(const p of leaders) if(!walks.has(p.id)) Object.assign(p,street.at(p.id,clock()));
+    nextHello=clock()+8500;
     welcome(player);
   }
   function clear() {
     local=boarding=leader=exiting=null;
     walks.clear(); riders.clear();
+    friends.group.visible=false;
+    proximity.clear();recent.clear();
+    requested=null;duoKey='';nextCheck=nextCaption=nextCross=0;
+    listen.hidden=true;
     show(false);
     status.hidden=true;
     chosen='mei';
     greeting=lastCaption='';
     for(const p of leaders) p.tag.remove();
+  }
+  function unobstructed(p) {
+    const dx=p.x-local.x,dy=p.y-local.y;
+    const a=terrain.worldY(local.x,-local.y)+(local.lift||0);
+    const b=terrain.worldY(p.x,-p.y)+(p.lift||0);
+    if (Math.abs(a-b)>2.4) return false;
+    for(let i=1;i<8;i++) {
+      const u=i/8;
+      if (buildings.at(local.x+dx*u,a+(b-a)*u+1.75,-local.y-dy*u)>=0) return false;
+    }
+    return true;
+  }
+  function encounters(t,now) {
+    if (now>nextCaption && !panel.hidden) {nextCaption=now+400;biography();}
+    const active=social.checked && !me() && !$('#guideDialog').open;
+    let conversation=null;
+    // Both actors must actually be present and free. A guided tour or an
+    // interrupted approach cannot leave somebody talking to an empty path.
+    for (const p of leaders) {
+      const e=p.encounter;
+      if (!e) continue;
+      const other=people.get(e.partner);
+      if (!other || other.encounter?.key!==e.key ||
+          Math.hypot(other.x-p.x,other.y-p.y)>3.3) {
+        p.encounter=null;
+        if(p.ambient && !p.greeting) p.sayUntil=0;
+        continue;
+      }
+      if(!active || p.id>other.id || Math.min(gap(p),gap(other))>17) continue;
+      const line=exchangeAt(p.id,other.id,e,street.seconds(t),state.lang);
+      if(!line) continue;
+      const speaker=people.get(line.speaker);
+      if(!speaker.ambient && speaker.sayUntil>now) continue;
+      if(!conversation || gap(speaker)<gap(conversation.speaker)) conversation={speaker,p,other,line};
+      if (speaker.lastLine!==line.key) {
+        say(speaker.id,line.text,{ambient:true,quiet:true});
+        speaker.sayUntil=now+Math.max(0,(line.until-street.seconds(t))*1000);
+        speaker.lastLine=line.key;
+      }
+    }
+    listen.hidden=!conversation || walks.size>0 || !panel.hidden;
+    if(conversation && duoKey!==conversation.line.key) {
+      const {p,other,speaker,line}=conversation;
+      duoKey=line.key;
+      const portraits=listen.querySelectorAll('img');
+      [p,other].forEach((person,i)=>{
+        portraits[i].src=guideAsset(person.id,'webp');
+        portraits[i].style.background=person.color;
+      });
+      $('#liveConversation b').textContent=p.name+' & '+other.name+' · '+strings().overhear;
+      $('#liveConversation span').textContent=speaker.name+' · '+line.text;
+      listen.dataset.turn=line.turn;
+      listen.dataset.speaker=speaker.id;
+      listen.dataset.encounter=p.encounter.key;
+      listen.onclick=()=>meet(speaker.id);
+    }
+    if (!active || now<nextCheck) return;
+    nextCheck=now+420;
+    const choices=[];
+    for (const p of leaders) {
+      const d=gap(p);
+      if (d>6) { proximity.delete(p.id);continue; }
+      if (d>4 || d<.72 || p.encounter || p.greeting || walks.has(p.id)) continue;
+      if(!proximity.has(p.id)) proximity.set(p.id,t);
+      const nearSince=proximity.get(p.id);
+      if(t<nextHello || t<(recent.get(p.id)||0) || nearSince===Infinity ||
+         (requested!==p.id && t-nearSince<500) || !unobstructed(p)) continue;
+      choices.push(p);
+    }
+    const selected=choices.find(p=>p.id===requested)||choices.sort((a,b)=>gap(a)-gap(b))[0];
+    if(selected && send({type:'near',guide:selected.id})) {
+      proximity.set(selected.id,Infinity);
+      recent.set(selected.id,t+45000);
+      nextHello=t+2500;
+      requested=null;
+      return;
+    }
+    if(t>=nextCross && !conversation && street.seconds(t)>25) {
+      const offDuty=leaders.filter(p=>!walks.has(p.id) && gap(p)<17 && !p.encounter && !p.greeting);
+      for(const [i,a] of offDuty.entries()) for(const b of offDuty.slice(i+1)) {
+        if(Math.hypot(a.x-b.x,a.y-b.y)>3.1 || !street.crossing(a.id,b.id,t,local)) continue;
+        send({type:'crossing',a:a.id,b:b.id});
+        nextCross=t+6000;
+        return;
+      }
+    }
   }
   function beforeMove(now) {
     const t=clock();
@@ -246,7 +381,9 @@ export function roomGuides({state,map,privateChat,surface,driver,players,strings
         w=null;
         if(!panel.hidden) choose(chosen);
       }
-      Object.assign(p,w?w.trip.at(elapsed(w,t)):homePose(p.id));
+      p.returning=p.greeting=false;
+      p.encounter=null;
+      Object.assign(p,w?w.trip.at(elapsed(w,t)):street.at(p.id,t));
       p.lift=surface(p.x,p.y);
       if (w) {
         const seconds=elapsed(w,t);
@@ -257,8 +394,9 @@ export function roomGuides({state,map,privateChat,surface,driver,players,strings
           say(p.id,stop.note[lang],{quiet:!isFollowing(p.id) && Math.hypot(p.x-local.x,p.y-local.y)>26});
         }
       }
-      p.mode=p.walking?'walk':p.waveUntil>now?'wave':p.sayUntil>now?'talk':'idle';
     }
+    encounters(t,now);
+    for(const p of leaders) p.mode=p.walking?'walk':p.waveUntil>now?'wave':p.sayUntil>now?'talk':'idle';
     for (const r of riders.values()) {
       const p=players.get(r.id), w=walks.get(r.guide);
       if (!p || !w) continue;
@@ -297,8 +435,13 @@ export function roomGuides({state,map,privateChat,surface,driver,players,strings
     status.querySelector('i').style.transform='scaleX('+Math.min(1,sec/w.trip.duration)+')';
   }
   return {enter,clear,updateText,show,panel,welcome,receive,outgoing,beforeMove,leaders,
-    render(now) { map.update(now,$('#guideDialog').open,true,leaders,true,false); },
+    arrived(id) {requested=id; nextCheck=0;},
+    render(now) {
+      const privateMode=$('#guideDialog').open;
+      map.update(now,privateMode,true,regulars,true,false);
+      friends.update(now,privateMode,true,alumni,true,false);
+    },
     get onTour(){return !!me();},
     person(id) {return people.get(id);},
-    followed(id) {return id?.startsWith('ai-') ? people.get(id.slice(3)) : null;}};
+    followed(id) {return people.get(id?.startsWith('ai-')?id.slice(3):id);}};
 }

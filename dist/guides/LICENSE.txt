@@ -11,6 +11,22 @@ https://github.com/memoriesrohit/avatar-studio/tree/2fd9ec82fbe1613d40ae38aadcca
 Sources: models/mei_casual.glb, marcus_formal.glb and olivia_smart.glb.
 Optimized for the campus viewer. Outfits, animations, textures and facial expressions have been reduced.
 
+Additional fictional campus characters and portraits
+The following adaptations retain the source skeletons, facial expression targets,
+motion clips and parts of the original clothing and textures. The campus project
+adjusted facial contours and wardrobe materials and modelled additional clothing,
+hair and accessories in Blender (tools/blender-people.py).
+
+Nora (nora.glb) uses the mei.glb rig and adds a quilted vest, knitted cap,
+round glasses and a hiking pack with a rolled blanket.
+Eli (eli.glb) uses the marcus.glb rig and adds short curls, studio headphones,
+varsity jacket details and a crossbody bag.
+Iris (iris.glb) uses the olivia.glb rig and adds a beret, folded scarf, brooch
+and leather sketchbook satchel.
+
+The portraits nora.webp, eli.webp and iris.webp are rendered from these
+adaptations in the campus viewer (tools/render-companions.mjs).
+
 MIT License
 
 Copyright (c) 2020 Microsoft

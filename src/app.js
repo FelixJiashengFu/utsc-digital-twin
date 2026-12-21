@@ -15,6 +15,7 @@ import { campusGuides } from './guides.js';
 import { liveCampus } from './live.js';
 import { addCampusFurniture, furnitureColliders } from './furniture.js';
 import { streetView } from './street-view.js';
+import { addCommons } from './commons.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -226,6 +227,13 @@ async function main() {
       clearView=streetView(group);
       streetFurniture=group;
       needsRender=true;
+      addCommons(activities).then(commons=>{
+        group.add(commons);
+        furnitureColliders.push(...commons.userData.colliders);
+        const original=clearView, extra=streetView(commons);
+        clearView=(...args)=>{original(...args);extra(...args);};
+        needsRender=true;
+      }).catch(()=>console.warn('Campus commons are unavailable.'));
     }).catch(()=>console.warn('Detailed campus furnishings are unavailable.'));
   };
   applyLang();

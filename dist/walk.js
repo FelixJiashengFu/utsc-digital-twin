@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DATUM } from './world.js?v=a6749fbde5';
+import { DATUM } from './world.js?v=551a6b60f8';
 
 // ---------------------------------------------------------------- drawing
 // a flat ribbon along a polyline of [x, y, z] (local metres, z = elevation), kept just above the ground

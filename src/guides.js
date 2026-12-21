@@ -4,6 +4,7 @@ import { defaultConnection, modelError, modelSettings } from './guide-settings.j
 import { askModel } from './guide-api.js';
 import { words } from './guide-copy.js';
 import { createOutings } from './guide-outing.js';
+import { liveCast,companions,personById } from './campus-people.js';
 
 const $ = selector => document.querySelector(selector);
 function element(tag, cls, text) {
@@ -23,7 +24,7 @@ export function campusGuides(options) {
   const strings = () => words[state.lang];
   const dialog = $('#guideDialog'), launch = $('#guideBtn'), chat = $('#guideLog'), input = $('#guideInput');
   const notice = $('#guideNotice'), audio = $('#guideAudio'), poster = $('#guidePoster'), portrait = $('#guidePortrait');
-  const sessions = new Map(guides.map(g => [g.id, {config:defaultConnection(), entries:[], draft:''}]));
+  const sessions = new Map(liveCast.map(g => [g.id, {config:defaultConnection(), entries:[], draft:''}]));
   let guide = guides[0], stage, pending, voice, readAloud = false, gestureTimer, portraitTicket = 0;
   const session = () => sessions.get(guide.id);
   const inRoom = () => document.body.classList.contains('live-active');
@@ -102,6 +103,16 @@ export function campusGuides(options) {
     label.el.style.setProperty('--person',g.color);
     label.el.setAttribute('aria-haspopup','dialog');
   }
+  for (const g of companions) {
+    const button=element('button','live-only-person');
+    button.type='button';
+    button.dataset.guideId=g.id;
+    button.style.setProperty('--person',g.color);
+    const icon=element('img');icon.alt='';icon.src=guideAsset(g.id,'webp');
+    button.append(icon,element('span','',g.name));
+    button.onclick=()=>open(g);
+    $('#guidePeople').append(button);
+  }
   function message(text = '') {
     notice.textContent = text;
     notice.hidden = !text;
@@ -156,7 +167,7 @@ export function campusGuides(options) {
     $('#guidePeople').setAttribute('aria-label',s.people);
     title(launch, s.launch);
     for (const el of $('#guidePeople').children) {
-      const g = guides.find(g => g.id === el.dataset.guideId);
+      const g = personById.get(el.dataset.guideId);
       title(el, g.name + ' · ' + g.role[lang]);
       el.setAttribute('aria-pressed',String(g === guide));
     }
@@ -327,7 +338,7 @@ export function campusGuides(options) {
     poster.src = guideAsset(guide.id,'webp');
     poster.hidden = false;
     dialog.style.setProperty('--person', guide.color);
-    dialog.style.setProperty('--scenery','url("' + new URL(guideAsset(guide.id,'jpg'),document.baseURI).href + '")');
+    dialog.style.setProperty('--scenery','url("' + new URL(guideAsset(guide.scenery||guide.id,'jpg'),document.baseURI).href + '")');
     $('#guideLoad').textContent = strings().loading;
     input.value = session().draft;
     message();
@@ -358,6 +369,7 @@ export function campusGuides(options) {
     settings.close();
     hidePlanner();
     dialog.close();
+    if (!guides.includes(guide)) guide=guides[0];
     if (new URLSearchParams(location.search).has('guide')) {
       const link = new URL(location.href);
       link.searchParams.delete('guide');
@@ -419,7 +431,7 @@ export function campusGuides(options) {
   };
   return {
     map,
-    privateChat(id) { open(guides.find(g=>g.id===id) || guides[0]); },
+    privateChat(id) { open(personById.get(id) || guides[0]); },
     updateText, close() { walks.leave(); close(); },
     launch(params) {
       const person = guides.find(g => g.id === params.get('guide'));

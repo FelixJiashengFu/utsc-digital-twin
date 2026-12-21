@@ -1,6 +1,6 @@
 // Room dialogue must also work without a model. Only catalogue records can
 // supply a group destination. Never put visitor text in the system prompt.
-import { guides } from './guidebook.js';
+import { liveCast as guides } from './campus-people.js';
 import { liveBuildings } from './live-paths.js';
 
 const guideFor = id => guides.find(g=>g.id===String(id).toLowerCase()) || guides[0];
@@ -24,6 +24,7 @@ export function greetVisitor(guideId,name,lang,touring=false) {
     'I’m Marcus. Welcome to UTSC! Shall we visit the north campus classrooms or revisit the Science Wing?');
   if (g.id==='olivia') return hello+(zh ? '我是 Olivia。想换个角度看校园吗？陪我去高地溪，看看河谷里的老宅吧。' :
     'I’m Olivia. Want a different view of campus? Let’s visit the old house by Highland Creek.');
+  if (g.scenery) return hello+g.hello[lang];
   return hello+(zh ? '欢迎来 UTSC！我是小梅。你是第一次来，还是跟老同学一起回校看看？' :
     'Welcome to UTSC! I’m Mei. First visit, or are you back to meet old friends?');
 }
@@ -101,10 +102,14 @@ const firstVisit = /\b(first (visit|time|year)|freshman|new (here|student)|orien
 const hello = /^(?:hi|hey|hello|good (?:morning|afternoon|evening)|who are you|introduce yourself)\b|你好|您好|嗨|哈喽|你是谁|自我介绍|大家好|在吗/;
 
 function firstStop(g,zh) {
+  if (g.id==='iris') return [byCode('AC'),zh?'我想先画 AC 的铜色外墙。你想从哪个角度看？':
+    'I’d sketch the copper exterior of AC first. Which angle would you pick?'];
+  if (g.id==='eli') return [byCode('SL'),zh?'想感受校园的热闹，我会先去学生中心（SL）。要一起去听听吗？':
+    'For the sound of campus, start at the Student Centre (SL). Shall we go together?'];
   if (g.id==='marcus') return [byCode('EV'),zh ?
     '北校区我会先带大家看 EV，环境科学与化学楼。它在 2015 年建成，是那一带的第三栋楼。想顺路看看 IC 吗？' :
     'I’d start at EV, the Environmental Science & Chemistry Building. It was the third building on north campus. Want to see IC next?'];
-  if (g.id==='olivia') return [byCode('ML'),zh ?
+  if (g.id==='olivia' || g.id==='nora') return [byCode('ML'),zh ?
     '想看看校园更早的样子？去高地溪旁的米勒·拉什宅邸（ML）吧。回程要爬坡，记得多留点时间。' :
     'Try Miller Lash House (ML) by Highland Creek for a glimpse of the old estate. Leave extra time for the climb back.'];
   return [byCode('SL'),zh ?
@@ -178,13 +183,19 @@ function localFact(b,q,zh,room,topic) {
 export function guideAnswer(guideId,question,lang,previousDestination=null) {
   const g=guideFor(guideId), zh=lang==='zh';
   const query=String(question||'').normalize('NFKC').slice(0,1200)
-    .replace(/^\s*@(?:mei|marcus|olivia|小梅|马库斯|奥利维亚)(?![a-z])[,，:：!！\s]*/i,'').trim();
+    .replace(/^\s*@(?:mei|marcus|olivia|nora|eli|iris|小梅|马库斯|奥利维亚|诺拉|伊莱|艾瑞丝)(?![a-z])[,，:：!！\s]*/i,'').trim();
   const q=fold(query);
   const previous=byId.get(previousDestination);
   const {b:match,room,topic}=resolve(query);
   let b=match, text;
   if (!b && previous && followUp.test(q)) b=previous;
   if (b) text=localFact(b,q,zh,room,topic);
+  else if (g.id==='eli' && /声音|电台|音乐|脚步|车铃|\b(sounds?|music|radio|footsteps)\b/.test(q)) {
+    text=zh?'那就从学生中心门口录起吧。门一开，人声和脚步声就叠在一起了。你的校园记忆里还有什么声音？':
+      'Try the doors of the Student Centre. You can hear footsteps and voices at once. What sound would you add?';
+    b=byCode('SL');
+  } else if (g.id==='iris' && /画|艺术|色彩|设计|\b(sketch|draw|art|painting)\b/.test(q)) [b,text]=firstStop(g,zh);
+  else if (g.id==='nora' && /徒步|步道|自然|树林|风景|\b(hike|hiking|woodland|trees)\b/.test(q)) [b,text]=firstStop(g,zh);
   else if (reunion.test(q)) {
     b=byCode('SL');
     text=zh ? '欢迎回来！和老同学在学生中心（SL）碰头怎么样？还记得你们当年最常去的那栋楼吗？' :

@@ -59,6 +59,9 @@ const tours=[
   ['core','mei','Student life','校园生活',['SL','HL','AC']],
   ['north','marcus','North campus science','北校区理科楼',['IC','EV','IA']],
   ['heritage','olivia','Campus history','校园建筑往事',['BV','SW','HW']],
+  ['outdoors','nora','Valley walk','河谷漫步',['SW','ML']],
+  ['radio','eli','Student hangouts','校园聚会地',['SL','BV','HL']],
+  ['sketch','iris','Architecture sketch walk','建筑速写',['AC','HW','BV']],
 ];
 
 // Many walks follow the same streets. A point is stored once for a given

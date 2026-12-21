@@ -448,6 +448,10 @@
         <button type="button" id="liveFind" data-live="guideMeet"></button>
         <button type="button" id="livePrivate" data-live="private"></button>
       </div>
+      <div class="street-options">
+        <button type="button" id="liveStroll"></button>
+        <label><input type="checkbox" id="liveSocial" checked><span data-live="social"></span></label>
+      </div>
       <label for="liveTrail" data-live="route"></label>
       <select id="liveTrail"></select>
       <div id="liveStops"></div>
@@ -456,6 +460,11 @@
     </div>
   </aside>
   <button id="liveOnTour" type="button" hidden><b></b><span></span><i></i></button>
+  <button id="liveOverhear" type="button" hidden>
+    <span id="liveDuo"><img alt=""><img alt=""></span>
+    <span id="liveConversation"><b></b><span></span></span>
+    <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
 </section>
 </body>
 </html>

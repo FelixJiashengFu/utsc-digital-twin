@@ -73,7 +73,7 @@ async function loadActor(id) {
     } else if (o.name === 'Trousers') m.color.set('#243550');
   });
   const tee = body.getObjectByName('Top_tee');
-  if (tee) campusTee(tee);
+  if (tee && id==='mei') campusTee(tee);
   const bounds = new THREE.Box3().setFromObject(body, true);
   const eyeLevel = eyes[0].getWorldPosition(new THREE.Vector3()).y - bounds.min.y;
   const root = new THREE.Group();
@@ -253,9 +253,9 @@ export function portraitStage(canvas) {
 }
 
 // Full geometry is only fetched within walking distance or when the guide is opened.
-export function mapActors({ guides, scene, camera, terrain, redraw }) {
+export function mapActors({ guides, scene, camera, terrain, redraw, groupName='Campus guides' }) {
   const group = new THREE.Group();
-  group.name = 'Campus guides';
+  group.name = groupName;
   scene.add(group);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 96;
@@ -347,5 +347,5 @@ export function mapActors({ guides, scene, camera, terrain, redraw }) {
     ray.far = surface ? surface.distanceTo(pointerRay.origin) + .2 : 100;
     return spots.find(s => s.actor?.root.visible && ray.intersectObject(s.actor.root, true).length)?.guide;
   }
-  return { update, spots, hit, prepare };
+  return { update, spots, hit, prepare, group };
 }

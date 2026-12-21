@@ -1,20 +1,21 @@
 // UTSC digital twin: loads the processed campus data, builds the scene and wires up the interface.
 import * as THREE from 'three';
-import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=a6749fbde5';
-import { TwinControls } from './controls.js?v=a6749fbde5';
-import { SkySystem, sunPosition, sunTimes } from './sky.js?v=a6749fbde5';
-import { LabelLayer } from './labels.js?v=a6749fbde5';
-import { STR, fmt } from './i18n.js?v=a6749fbde5';
-import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=a6749fbde5';
-import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=a6749fbde5';
-import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=a6749fbde5';
-import { catalogue, createDirectory } from './directory.js?v=a6749fbde5';
-import { bindProfile } from './profile.js?v=a6749fbde5';
-import { readLink, shareLink } from './share.js?v=a6749fbde5';
-import { campusGuides } from './guides.js?v=a6749fbde5';
-import { liveCampus } from './live.js?v=a6749fbde5';
-import { addCampusFurniture, furnitureColliders } from './furniture.js?v=a6749fbde5';
-import { streetView } from './street-view.js?v=a6749fbde5';
+import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=551a6b60f8';
+import { TwinControls } from './controls.js?v=551a6b60f8';
+import { SkySystem, sunPosition, sunTimes } from './sky.js?v=551a6b60f8';
+import { LabelLayer } from './labels.js?v=551a6b60f8';
+import { STR, fmt } from './i18n.js?v=551a6b60f8';
+import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=551a6b60f8';
+import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=551a6b60f8';
+import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=551a6b60f8';
+import { catalogue, createDirectory } from './directory.js?v=551a6b60f8';
+import { bindProfile } from './profile.js?v=551a6b60f8';
+import { readLink, shareLink } from './share.js?v=551a6b60f8';
+import { campusGuides } from './guides.js?v=551a6b60f8';
+import { liveCampus } from './live.js?v=551a6b60f8';
+import { addCampusFurniture, furnitureColliders } from './furniture.js?v=551a6b60f8';
+import { streetView } from './street-view.js?v=551a6b60f8';
+import { addCommons } from './commons.js?v=551a6b60f8';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -226,6 +227,13 @@ async function main() {
       clearView=streetView(group);
       streetFurniture=group;
       needsRender=true;
+      addCommons(activities).then(commons=>{
+        group.add(commons);
+        furnitureColliders.push(...commons.userData.colliders);
+        const original=clearView, extra=streetView(commons);
+        clearView=(...args)=>{original(...args);extra(...args);};
+        needsRender=true;
+      }).catch(()=>console.warn('Campus commons are unavailable.'));
     }).catch(()=>console.warn('Detailed campus furnishings are unavailable.'));
   };
   applyLang();

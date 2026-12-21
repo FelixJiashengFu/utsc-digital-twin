@@ -1,9 +1,9 @@
 // Multiplayer locomotion. Network coordinates are east/north in metres.
 // A character faces +Z at yaw 0; the camera looks along -Z at yaw 0.
 import * as THREE from 'three';
-import { escortPath, sampleWalk, walkSurface } from './escort-path.js?v=a6749fbde5';
-import { ROAD_STYLE } from './world.js?v=a6749fbde5';
-import { ribbon } from './walk.js?v=a6749fbde5';
+import { escortPath, sampleWalk, walkSurface } from './escort-path.js?v=551a6b60f8';
+import { ROAD_STYLE } from './world.js?v=551a6b60f8';
+import { ribbon } from './walk.js?v=551a6b60f8';
 
 const clamp = THREE.MathUtils.clamp;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -387,13 +387,13 @@ export function visitorControls({camera,controls,scene,terrain,trees,buildings,s
     const dist=pair?.dist ?? (high ? 25 : innerHeight<480 ? 8.6 : camera.aspect<.8 ? 7 : 5.95)*zoom;
     // See across the file of walkers instead of lining up every head on
     // the same screen pixel. The manual orbit always takes precedence.
-    const group=target?.onTour && !high && !lookTime && !drag;
+    const group=(target?.onTour || target?.role) && !high && !lookTime && !drag;
     const oblique=group ? (camera.aspect<.8 ? .61 : .98) : 0;
     const direction=pair?.yaw ?? wrap(heading+oblique+(view==='front' ? Math.PI : 0));
     const h=pair?.h ?? terrain.worldY(player.x,-player.y)+player.lift+(high ? .75 : 1.31);
     c.target.set(pair?.x ?? player.x,snap ? h : c.target.y+(h-c.target.y)*ease(dt,.085),-(pair?.y ?? player.y));
     if (group) {
-      const leader=target.leader;
+      const leader=target.leader || target;
       const weight=Math.min(.4,1.1/Math.max(.01,separation(leader,player)));
       c.target.x+=(leader.x-player.x)*weight;
       c.target.z-=(leader.y-player.y)*weight;

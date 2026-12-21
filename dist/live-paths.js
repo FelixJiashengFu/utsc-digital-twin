@@ -1,13 +1,16 @@
 // Pure, deterministic trip clock shared by the room server and the browser.
 // No map downloads, mutable cursors or wall-clock reads are needed to replay it.
-import { vertices, rows, loops } from './live-trails.js?v=a6749fbde5';
-import { sampleWalk } from './escort-path.js?v=a6749fbde5';
+import { vertices, rows, loops } from './live-trails.js?v=551a6b60f8';
+import { sampleWalk } from './escort-path.js?v=551a6b60f8';
 
 const speed=1.72, gather=6, dwell=12;
 const homes = new Map([
   ['mei',[-15.1,-29.3]],
   ['marcus',[-17.3,-31.5]],
   ['olivia',[-14,-28]],
+  ['nora',[-14.6,-32.4]],
+  ['eli',[-11.6,-30.2]],
+  ['iris',[-16.4,-27.8]],
 ]);
 const startX=-13.205466623679278, startY=-31.703179937530347;
 export function homePose(guideId) {

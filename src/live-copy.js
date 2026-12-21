@@ -1,10 +1,12 @@
 export const liveWords = {
   en:{
+    social:'Nearby chat', stroll:'Walk along', walkingFree:'Exploring', meeting:'Talking with', returning:'Walking back',
+    overhear:'Join them', around:'Nearby', hello:'Say hi', welcomeBack:'Go to the Student Centre to start. Friends can join at any time.',
     guides:'AI guides', ask:'Ask in chat', private:'Private · API', route:'Guided walk', to:'Message recipient',
     all:'Everyone', scope:'Visible to everyone', help:'Ask an AI guide with @', launchTrip:'Lead a group', joinTrip:'Join this walk',
     drop:'Leave this walk', busy:'Already leading a walk. Join it or choose another guide.', aboard:'You’re already on this walk.',
     nearby:'Meeting at the Student Centre', walking:'On tour', chooseGuide:'Choose a guide',
-    tourHint:'Meet the guide and walk together. Others can join anytime. Move manually to leave.',
+    tourHint:'Meet at the Student Centre to start. Others can join anytime. Move manually to leave.',
     askHint:'Ask {name} in the room…', startHint:'Join my walk', heading:'Next', backTo:'Student Centre', here:'At',
     finish:'Back at the Student Centre. Thanks for walking with me!', gather:'Leaving in', persons:'walking', map:'Campus guide',
     take:'Lead us to', followAlong:'Join the tour', complete:'Walk complete', guideChat:'Ask', guideMeet:'Meet',
@@ -29,11 +31,13 @@ export const liveWords = {
       position:'Position adjusted to the last confirmed point.', blocked:'No clear path. Try “Go to them”.', invalid:'Check your details and try again.' },
   },
   zh:{
+    social:'附近交谈', stroll:'随行散步', walkingFree:'校园漫步', meeting:'正在聊天', returning:'返程中',
+    overhear:'去看看', around:'附近', hello:'回应', welcomeBack:'在学生中心集合，朋友随时可以加入。',
     guides:'AI 向导', ask:'公开提问', private:'私聊 · API', route:'向导带队', to:'发送给',
     all:'所有人', scope:'房间内所有人可见', help:'输入 @ 向向导提问', launchTrip:'发起组团游览', joinTrip:'加入这支队伍',
     drop:'退出队伍', busy:'这位向导正在带队，可加入现有队伍或换一位向导。', aboard:'你已经在这支队伍里了。',
     nearby:'在学生中心等你', walking:'正在带队', chooseGuide:'选择向导',
-    tourHint:'你会到向导身边集合，其他人可随时加入。自己移动即可离队。',
+    tourHint:'新队伍在学生中心集合，其他人可随时加入。自己移动即可离队。',
     askHint:'在房间里向 {name} 提问…', startHint:'跟我逛校园', heading:'下一站', backTo:'学生中心', here:'已到',
     finish:'我们回到学生中心了，谢谢大家一起散步！', gather:'出发倒计时', persons:'人同行', map:'校园向导',
     take:'带大家去', followAlong:'加入队伍', complete:'游览结束', guideChat:'提问', guideMeet:'会合',

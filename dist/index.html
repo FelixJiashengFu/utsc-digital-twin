@@ -7,11 +7,11 @@
 <meta name="description" content="A 3D digital twin of the University of Toronto Scarborough campus (October 2026): lidar terrain, every building, live sun and weather. English / 中文.">
 <meta name="theme-color" content="#0f1726">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1726'/%3E%3Cpath d='M12 44 L24 30 L34 38 L46 22 L52 28 L52 48 L12 48Z' fill='%236cb6ff'/%3E%3Crect x='18' y='18' width='10' height='14' fill='%23f2c14e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=a6749fbde5">
-<link rel="stylesheet" href="guides.css?v=a6749fbde5">
-<link rel="stylesheet" href="live.css?v=a6749fbde5">
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js?v=a6749fbde5" } }</script>
-<script type="module" src="app.js?v=a6749fbde5"></script>
+<link rel="stylesheet" href="styles.css?v=551a6b60f8">
+<link rel="stylesheet" href="guides.css?v=551a6b60f8">
+<link rel="stylesheet" href="live.css?v=551a6b60f8">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js?v=551a6b60f8" } }</script>
+<script type="module" src="app.js?v=551a6b60f8"></script>
 </head>
 <body data-dock="">
 
@@ -448,6 +448,10 @@
         <button type="button" id="liveFind" data-live="guideMeet"></button>
         <button type="button" id="livePrivate" data-live="private"></button>
       </div>
+      <div class="street-options">
+        <button type="button" id="liveStroll"></button>
+        <label><input type="checkbox" id="liveSocial" checked><span data-live="social"></span></label>
+      </div>
       <label for="liveTrail" data-live="route"></label>
       <select id="liveTrail"></select>
       <div id="liveStops"></div>
@@ -456,6 +460,11 @@
     </div>
   </aside>
   <button id="liveOnTour" type="button" hidden><b></b><span></span><i></i></button>
+  <button id="liveOverhear" type="button" hidden>
+    <span id="liveDuo"><img alt=""><img alt=""></span>
+    <span id="liveConversation"><b></b><span></span></span>
+    <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
 </section>
 </body>
 </html>

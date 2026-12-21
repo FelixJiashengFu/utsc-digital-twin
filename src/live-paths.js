@@ -8,6 +8,9 @@ const homes = new Map([
   ['mei',[-15.1,-29.3]],
   ['marcus',[-17.3,-31.5]],
   ['olivia',[-14,-28]],
+  ['nora',[-14.6,-32.4]],
+  ['eli',[-11.6,-30.2]],
+  ['iris',[-16.4,-27.8]],
 ]);
 const startX=-13.205466623679278, startY=-31.703179937530347;
 export function homePose(guideId) {

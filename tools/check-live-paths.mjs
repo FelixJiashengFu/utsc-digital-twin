@@ -16,11 +16,11 @@ const recs=data.buildings.map(b=>({outer:decode(b.o),holes:(b.h||[]).map(decode)
 const network=outdoorNet(new WalkNet(data),recs);
 const hub={x:-14.7,y:-30.7};
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const guides=['mei','marcus','olivia'];
+const guides=['mei','marcus','olivia','nora','eli','iris'];
 const homes=guides.map(homePose);
 assert.equal(liveBuildings.length,45);
 assert.deepEqual(liveBuildings.map(b=>b.id),data.info.filter(b=>b.en && b.en!=='Shelter').map(b=>b.id));
-assert.equal(liveTours.length,3);
+assert.equal(liveTours.length,6);
 assert.deepEqual(liveTours.map(t=>t.guide),guides);
 for (const b of liveBuildings) {
   const source=data.info.find(p=>p.id===b.id);

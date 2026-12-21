@@ -94,22 +94,43 @@ export class CampusRoom extends DurableObject<Env> {
 		return new Response(null, { status: 101, webSocket: pair[0] });
 	}
 
+	// Only a change to the shared walk or greeting needs a new snapshot on
+	// every connected socket. Ordinary movement updates just its sender.
+	private saveRoom() {
+		for (const peer of this.ctx.getWebSockets()) {
+			const saved = attachment(peer);
+			const session = this.room.snapshot(peer);
+			if (saved && session) {
+				peer.serializeAttachment({ session, deadline: saved.deadline });
+			}
+		}
+	}
+
 	override webSocketMessage(ws: WebSocket, message: string | ArrayBuffer) {
 		const saved = attachment(ws);
 		if (!saved) {
 			return;
 		}
+		const revision = this.room.revision;
 		this.room.message(ws, message);
+		if (revision !== this.room.revision) {
+			this.saveRoom();
+			return;
+		}
 		const session = this.room.snapshot(ws);
 		ws.serializeAttachment(session ? { session, deadline: saved.deadline } : null);
 	}
 
 	override webSocketClose(ws: WebSocket) {
+		const revision = this.room.revision;
 		this.room.disconnect(ws);
+		if (revision !== this.room.revision) {
+			this.saveRoom();
+		}
 	}
 
 	override webSocketError(ws: WebSocket) {
-		this.room.disconnect(ws);
+		this.webSocketClose(ws);
 		ws.close(1011, "socket");
 	}
 

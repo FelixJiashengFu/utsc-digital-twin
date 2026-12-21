@@ -4,6 +4,7 @@ import * as THREE from 'three';
 // street sign. Hide just that instance, leaving the rest of the batch in place.
 export function streetView(group) {
   const dims={Maple:[1.9,5.8],Lamp:[.42,4.5],Welcome:[2.2,2.5],Bench:[1,.98],Cycle:[1.1,1.35],Planter:[1,1.1]};
+  for(const {name,r,h} of group.userData.occluders||[]) dims[name]=[r,h];
   const instances=[];
   const zero=new THREE.Matrix4().makeScale(0,0,0);
   group.updateMatrixWorld(true);

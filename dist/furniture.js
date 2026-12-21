@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { studentPlaza } from './plaza.js?v=a6749fbde5';
+import { studentPlaza } from './plaza.js?v=551a6b60f8';
 
 // Curated in metres east, north, yaw (degrees). The furnishings are artistic
 // additions to the digital twin, not a survey of real-world fixtures.
@@ -123,8 +123,8 @@ function cluster(name, items, library) {
 }
 
 export async function addCampusFurniture({scene,terrain,data,buildings,redraw}) {
-  const {GLTFLoader} = await import('./vendor/GLTFLoader.js?v=a6749fbde5');
-  const library = (await new GLTFLoader().loadAsync('guides/campus-furniture.glb'+'?v=a6749fbde5')).scene;
+  const {GLTFLoader} = await import('./vendor/GLTFLoader.js?v=551a6b60f8');
+  const library = (await new GLTFLoader().loadAsync('guides/campus-furniture.glb'+'?v=551a6b60f8')).scene;
   library.updateMatrixWorld(true);
   const materials = new Set();
   library.traverse(o=>{

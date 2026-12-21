@@ -1,7 +1,8 @@
 // Visitors share immutable mesh data, never an actor with the guide or another player.
 import * as THREE from 'three';
 
-const rigs = new Set(['mei','marcus','olivia']);
+import {castIds,companions} from './campus-people.js?v=551a6b60f8';
+const rigs = new Set(castIds);
 const templates = new Map();
 const fallback = '#187ea0';
 
@@ -116,8 +117,8 @@ function addCap(body,id) {
 }
 
 async function loadTemplate(id) {
-  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=a6749fbde5');
-  const { scene:body, animations } = await new GLTFLoader().loadAsync('guides/' + id + '.glb' + '?v=a6749fbde5');
+  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=551a6b60f8');
+  const { scene:body, animations } = await new GLTFLoader().loadAsync('guides/' + id + '.glb' + '?v=551a6b60f8');
   body.traverse(o => {
     if (!o.isMesh) return;
     o.frustumCulled = false;
@@ -129,7 +130,7 @@ async function loadTemplate(id) {
     } else if (o.name === 'Trousers') o.material.color.set('#243550');
     else if (o.name === 'Body') o.material.normalScale.setScalar(.56);
   });
-  addCap(body,id);
+  if (!companions.some(g=>g.id===id)) addCap(body,id);
   // Separate arm actions allow a visitor to wave without interrupting the gait.
   const clips = {};
   for (const clip of animations) {
@@ -164,12 +165,14 @@ function instantiate(source, id, shadow) {
   const src = meshes[0].skeleton;
   const skeleton = new THREE.Skeleton(src.bones.map(b=>bones.get(b.name)),src.boneInverses);
   for (const mesh of meshes) mesh.bind(skeleton,mesh.bindMatrix);
-  const top = body.getObjectByName('Top_tee') || body.getObjectByName('Outfit_original');
-  const cap = body.getObjectByName('VisitorCap');
+  const top = body.getObjectByName('CampusTop') || body.getObjectByName('Top_tee') || body.getObjectByName('Outfit_original');
+  const cap = body.getObjectByName('VisitorCap') || body.getObjectByName('CampusAccent');
   top.material = top.material.clone();
   if (top.name === 'Outfit_original') top.material.onBeforeCompile = dyeJacket;
-  cap.material = cap.material.clone();
-  cap.material.onBeforeCompile = embroider;
+  if(cap) {
+    cap.material = cap.material.clone();
+    if(cap.name==='VisitorCap') cap.material.onBeforeCompile = embroider;
+  }
   const face = body.getObjectByName('Body');
   const mixer = new THREE.AnimationMixer(body);
   const {Idle,Walk,IdleArm,WalkArm,WaveArm} = Object.fromEntries(
@@ -188,7 +191,7 @@ function instantiate(source, id, shadow) {
     if (p.color !== previousColor || previousColor === undefined) {
       previousColor = p.color;
       top.material.color.set(/^#[\da-f]{6}$/i.test(p.color) ? p.color : fallback);
-      cap.material.color.copy(top.material.color);
+      if(cap) cap.material.color.copy(top.material.color);
     }
     time += dt;
     const target = p.walking ? 1 : 0;
@@ -221,7 +224,7 @@ function instantiate(source, id, shadow) {
     mixer.uncacheRoot(body);
     skeleton.dispose();
     top.material.dispose();
-    cap.material.dispose();
+    cap?.material.dispose();
   }
   return {root,render,dispose};
 }

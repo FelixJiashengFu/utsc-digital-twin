@@ -178,7 +178,7 @@ function pose(stage,id) {
   console.log('PASS · independent themed tours, stops, meeting guides and riders at live positions');
 }
 
-for (const guide of ['mei','marcus','olivia']) {
+for (const guide of liveTours.map(t=>t.guide)) {
   const r=room(), all=Array.from({length:LIVE_LIMIT},(_,i)=>visitor(r,'Guest '+i));
   const extra=peer();
   assert.equal(r.connect(extra),false);
@@ -197,7 +197,7 @@ for (const guide of ['mei','marcus','olivia']) {
   const replacement=visitor(r,'Returned');
   assert.equal(board(r,replacement,guide,EV).riders.find(s=>s.id===replacement.id).seat,4);
 }
-console.log('PASS · all 3 guides in full rooms, distinct visitor positions and seat reuse');
+console.log('PASS · all 6 guides in full rooms, distinct visitor positions and seat reuse');
 
 {
   const r=room(), a=visitor(r,'Visitor');

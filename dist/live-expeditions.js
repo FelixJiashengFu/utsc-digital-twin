@@ -1,8 +1,9 @@
 // The room owns the clock and roster. Clients sample the same mapped trail
 // between events, even if a browser was sleeping or joined after departure.
-import { homePose, makeTrip } from './live-paths.js?v=a6749fbde5';
+import { makeTrip } from './live-paths.js?v=551a6b60f8';
+import { castIds } from './campus-people.js?v=551a6b60f8';
 
-export const guidesOnline = ['mei','marcus','olivia'];
+export const guidesOnline = castIds;
 export const elapsed = (walk,now) => Math.max(0,(now-walk.start)/1000);
 
 export function riderPose(trip, guide, rider) {
@@ -20,17 +21,18 @@ export function riderPose(trip, guide, rider) {
   return {x,y,yaw,distance:d,walking:guide.walking};
 }
 
-export function expeditions({now,players,broadcast,spawn}) {
+export function expeditions({now,players,broadcast,spawn,life}) {
   const walks = new Map(), riders = new Map();
   function summary() {
-    return {serverNow:now(), walks:[...walks.values()].map(w=>w.info), riders:[...riders.values()]};
+    const serverNow=now();
+    return {serverNow, street:life.snapshot(serverNow), walks:[...walks.values()].map(w=>w.info), riders:[...riders.values()]};
   }
   function publish() {
     broadcast({type:'expeditions',...summary()});
   }
   function resolve(guide,time=now()) {
     const w=walks.get(guide);
-    return w ? w.trip.at(elapsed(w.info,time)) : homePose(guide);
+    return w ? w.trip.at(elapsed(w.info,time)) : life.at(guide,time);
   }
   function locate(id,time=now()) {
     const rider=riders.get(id);
@@ -47,7 +49,11 @@ export function expeditions({now,players,broadcast,spawn}) {
       Object.assign(p,{x,y,yaw,walking:false});
     }
     riders.delete(id);
-    if (![...riders.values()].some(r=>r.guide===rider.guide)) walks.delete(rider.guide);
+    if (![...riders.values()].some(r=>r.guide===rider.guide)) {
+      const t=now();
+      life.released(walks.get(rider.guide).info,t,resolve(rider.guide,t));
+      walks.delete(rider.guide);
+    }
   }
   function drop(id) {
     if (!riders.has(id)) return;
@@ -74,6 +80,7 @@ export function expeditions({now,players,broadcast,spawn}) {
       const trip=makeTrip(guide,destination);
       if(!trip) return 'invalid';
       w={trip,info:{guide,destination,start:now()}};
+      life.depart(guide);
       walks.set(guide,w);
     }
     detach(player.id);
@@ -109,5 +116,5 @@ export function expeditions({now,players,broadcast,spawn}) {
     if(w.info.start===start && w.info.destination===destination) riders.set(id,{id,guide,seat,from:{x:from.x,y:from.y}});
   }
   return {summary, resolve, locate, board, drop, expire, save, restore,
-    riding:id=>riders.has(id), get active(){return walks.size>0;}};
+    riding:id=>riders.has(id),leading:id=>walks.has(id), get active(){return walks.size>0;}};
 }
