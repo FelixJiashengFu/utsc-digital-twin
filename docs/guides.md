@@ -1,12 +1,27 @@
 # Campus guides · 校园数字人
 
-[Mei · 学生中心](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=mei) ·
+[返回地图说明 · Map guide](../README.md) ·
+[Mei · 校园生活](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=mei) ·
 [Marcus · 理科楼](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=marcus) ·
 [Olivia · 高地溪](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=olivia)
 
 ## 中文快速上手
 
-点地图上的头像或「校园数字人」。先试试「去 EV 要多久？」。回复下方的地点可以打开地图路线，点人物名字下面的地点可以去步道上找这位向导。扬声器按钮使用浏览器朗读，声音和语言取决于设备。人物与身份均为虚构，步行时间来自 2026 年 10 月地图，无法确认实时开放情况。
+[跟小梅自由漫步](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=mei&scene=roam) ·
+[三人碰面](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&scene=meet) ·
+[跟 Marcus 去 EV](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=marcus&walk=EV)
+
+**去教学楼**。点地图头像或「校园数字人」，输入「带我去 EV」，也可以点「带我去」→「选择教学楼」→「开始带路」。地图上的教学楼卡片也能直接选向导出发。指令在本机解析，无需模型。想先查时间，可以问「去 EV 要多久？」。点回复里的楼名看普通路线，点旁边的「带我去」开始室外带路。
+
+**选起点**。默认从公交总站出发，可在地图上点「设起点」更改。若在「自由漫步」中点「带我去」，会从向导脚下的步道出发。带路时其他两位向导继续走动。结束或中途退出后，带路的向导从停下的位置继续漫步。
+
+**跟着走**。沿青色路线看转弯提示和剩余距离。可暂停、拖动进度条、切换跟随、正面或俯瞰视角，或点「跳到终点」→「查看教学楼」。播放速度可选 1× 到 32×，从 8× 起会自动切到俯瞰。「步行选项」里的步速会改变预计用时，播放倍速只改变演示速度。焦点在场景上时，空格键可暂停或继续，Esc 返回地图。
+
+**室外路线**。普通地图路线可能穿过楼内，也可能包含直线连接段。向导会走可连通的室外路网，避开建筑、室内通道和隧道，起点和终点都可能有偏移。到达时会显示距楼体的大约距离。「避开楼梯」只排除已标注的台阶。如果没有连通路线，请检查该选项或更换起点。地图依据 2026 年 10 月数据制作，入口、开放情况和无障碍通行条件需现场确认。
+
+**自由漫步与碰面**。向导各自选路，偶遇时会停下交谈。在「自由漫步」中点头像可换人跟随。「碰面聊天」会直接把三位虚构向导安排到学生中心附近，再让他们沿不同步道走到一起。默认台词在本地轮流播放，不调用模型。点扬声器可开启互聊朗读，只使用浏览器识别为本机的对应语言语音。设备没有合适语音时，仍可阅读字幕。
+
+**AI 互聊**。先在「模型设置」中为至少两位向导配置连接。三人集合后点「AI 互聊」，确认参与者名单，输入话题并点「发送话题」。例如「新生只有一小时，应该先去哪儿？」。参与者按各自角色依次提议、回应，有第三位时再总结下一步。每位参与者最多请求一次，可能计费。各自的模型服务会收到话题和本轮此前的发言，不会收到私聊记录。点「结束互聊」或按 Esc 可停止该轮，已发出的请求仍可能计费。
 
 **接入模型**。点「模型设置」，选择连接方式，填完整 API 地址、模型 ID 和服务需要的临时令牌。点「测试连接」会发送一条简短请求，服务商可能计费。点「应用」只修改当前数字人。勾选「应用到全部三位数字人」可共用连接，各自的聊天记录仍然分开。
 
@@ -16,9 +31,40 @@
 
 ## English quick start
 
-Open **Meet the guides** or select a portrait on the map. Try “Where’s the library?” or “How far is EV?”. The place button opens the route from your current walking origin. Select the location under a guide’s name to visit their 3D character. Select the speaker to hear replies through your browser. Voices depend on the device.
+[Walk along with Olivia](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=olivia&scene=roam) ·
+[Meet all three](https://felixjiashengfu.github.io/utsc-digital-twin/?scene=meet) ·
+[Walk to IC with Mei](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=mei&walk=IC)
+
+**Go to a building.** Select a portrait or **Meet the guides** and type “Take me to EV”. You can also choose **Guide me** → **Choose a building** → **Start walk**, or pick a guide on a building card. Navigation commands run locally. Ask “How far is EV?” to see the regular route estimate. The building name opens the map route. The adjacent **Guide me** button starts an outdoor walk.
+
+**Choose a start.** The map defaults to the UTSC bus loop. Use **Set start** to change it. Selecting **Guide me** during **Walk along** starts from the guide’s current position. Other guides keep moving during the escort. Your guide resumes roaming wherever the walk ends, even if you exit early.
+
+**Follow the route.** The turquoise path shows the way. Watch for turns and the remaining distance. Pause, drag the progress bar or cycle through **Follow**, **Front** and **Overhead** views. **Skip to end** takes you to the destination, where **View building** opens its card. Playback ranges from 1× to 32× and switches to overhead at 8× or faster. **Pace** in **Walking options** adjusts the walking estimate. Playback speed controls how quickly you see the trip. With the scene focused, press Space to pause or resume and Esc to return to the map.
+
+**Outdoor routing.** A regular map route can use indoor shortcuts and estimated straight connectors. The guide follows connected outdoor paths around buildings, excluding indoor segments and tunnels. The nearest suitable path may be offset from your origin or destination. On arrival, check the displayed distance to the building. If no path connects, check **Avoid stairs** or change the start. The filter only excludes mapped stairs. Verify entrances, access and closures on site. The map reflects October 2026.
+
+**Walk along or meet up.** Each fictional guide chooses paths independently. When two cross paths, they may stop to talk. In **Walk along**, switch portraits to follow another guide. **Meet up** stages a gathering near the Student Centre, with three short approaches. The built-in lines run locally without model calls. The meeting speaker button uses only matching voices the browser identifies as on-device. Captions remain available if no voice matches.
+
+**AI chat.** Connect at least two guides in **Model settings**. Once everyone has gathered, select **AI chat**, check the names, enter a topic and choose **Send topic**. Try “A new student has an hour to explore. Where should we go?” The first guide proposes a stop, the next responds and a third, if connected, suggests a next step. Each participant uses their own role and makes at most one request. Their services receive the topic and earlier replies in this round. One-to-one chat history stays separate. **End AI chat** or Esc cancels the round. Providers may charge for requests already sent.
 
 **Model settings** applies to one guide unless you check **Apply to all three guides**. A connection test sends a short prompt and may incur provider charges. The public site starts with a local map lookup. It contains no shared account or API key. Each guide has a separate chat. Changing the connection clears that guide’s history.
+
+## Direct links · 直达链接
+
+Append one of these queries to the [campus URL](https://felixjiashengfu.github.io/utsc-digital-twin/). Add `&lang=zh` for Chinese. The viewer removes scene parameters after opening the view. Copy the example link to share it.
+
+在校园网址后加上下列参数。中文界面再加 `&lang=zh`。打开场景后，页面会自动移除相应参数，分享时请复制示例链接。
+
+| Action · 操作 | Example · 示例 |
+| --- | --- |
+| Chat · 一对一对话 | [`?guide=mei`](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=mei) |
+| Walk along · 自由漫步 | [`?guide=olivia&scene=roam`](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=olivia&scene=roam) |
+| Meet up · 三人碰面 | [`?scene=meet`](https://felixjiashengfu.github.io/utsc-digital-twin/?scene=meet) |
+| Outdoor escort · 指定教学楼 | [`?guide=marcus&walk=EV`](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=marcus&walk=EV) |
+
+With the [local preview](../README.md#rebuild) running, use `npm run qa:walks` in a second terminal to test the animations, meet-up, escort controls and mobile layouts. The browser tests use simulated model replies.
+
+按[构建说明](../README.md#rebuild)启动本地预览后，另开终端运行 `npm run qa:walks` 检查漫步、互聊、带路和手机布局。测试使用模拟模型回复，无需密钥。
 
 ## Protocols · 支持的接口
 
@@ -91,9 +137,9 @@ For a service that accepts a history, use a template like this. The placeholders
 
 ## Privacy · 隐私
 
-The viewer keeps settings and chat in page memory. Reloading clears them. For direct API use, the selected service receives the token, question, up to six preceding successful turns of dialogue, the guide role and relevant public place facts. Device location, manual coordinates, camera and saved places are excluded. Trip estimates from GPS or a manually dropped start pin stay local. A provider may retain the messages you send. Speech synthesis follows your browser or operating system’s voice settings. Use a backend for long-lived keys, as in [OpenAI’s key guidance](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
+The viewer keeps settings and chat in page memory. Reloading clears them. For one-to-one direct API use, the selected service receives the token, question, up to six preceding successful turns of dialogue, the guide role and relevant public place facts. Device location, manual coordinates, camera and saved places are excluded. Trip estimates from GPS or a manually dropped start pin stay local. A provider may retain the messages you send. One-to-one read-aloud follows your browser’s voice settings. Group read-aloud only uses on-device voices. Use a backend for long-lived keys, as in [OpenAI’s key guidance](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
 
-本页只在内存中保留设置和聊天，刷新后清除。直连时，所选服务会收到令牌、本次问题、最近最多六轮成功对话、角色说明以及相关的公开地点资料。GPS 和手动图钉坐标、由这些位置推算的行程、相机和收藏夹不会自动传给模型。请勿在问题里写入隐私信息。第三方服务可能保留收到的消息。
+本页只在内存中保留设置和聊天，刷新后清除。一对一对话直连时，所选服务会收到令牌、本次问题、最近最多六轮成功对话、角色说明以及相关的公开地点资料。GPS 和手动图钉坐标、由这些位置推算的行程、相机和收藏夹不会自动传给模型。请勿在问题里写入隐私信息。第三方服务可能保留收到的消息。私聊朗读遵循浏览器的语音设置，互聊朗读只使用本机语音。
 
 ## References
 

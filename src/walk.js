@@ -3,12 +3,12 @@ import { DATUM } from './world.js';
 
 // ---------------------------------------------------------------- drawing
 // a flat ribbon along a polyline of [x, y, z] (local metres, z = elevation), kept just above the ground
-export function ribbon(pts, width, T, lift = 0.7, sample) {
+export function ribbon(pts, width, T, lift = 0.7, sample, surface) {
   const dense = [];
   for (let i = 0; i < pts.length; i++) {
     if (i) {
       const [ax, ay, az] = pts[i - 1], [bx, by, bz] = pts[i];
-      const L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(L / 3));
+      const L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(L / (surface ? .55 : 3)));
       for (let s = 1; s < n; s++) {
         sample?.(i - 1, s / n);
         dense.push([ax + ((bx - ax) * s) / n, ay + ((by - ay) * s) / n, az + ((bz - az) * s) / n]);
@@ -26,7 +26,7 @@ export function ribbon(pts, width, T, lift = 0.7, sample) {
     tx /= tl; ty /= tl;
     const [x, y, z] = dense[i];
     // never below the terrain, but bridges keep their interpolated deck height
-    const h = Math.max(z, T.height(x, y)) + lift - DATUM;
+    const h = (surface ? T.height(x,y)+surface(x,y) : Math.max(z,T.height(x,y))) + lift - DATUM;
     pos.push(x + ty * hw, h, -(y - tx * hw), x - ty * hw, h, -(y + tx * hw));
     if (i < dense.length - 1) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
   }

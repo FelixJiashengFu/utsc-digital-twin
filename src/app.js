@@ -180,10 +180,29 @@ async function main() {
   setupLabels();
   setupWalk();
   setupUI();
+  let mapYear, selectionBeforeWalk;
   guides = campusGuides({
     state, data, places, labels, scene, camera, terrain:T,
     walkTo:cachedWalk, duration:fmtDur, distance:fmtDist, origin:() => nameText(walk.start.name),
-    choose, visit:visitGuide, redraw:() => { needsRender = true; },
+    choose, controls, net, buildings:B, trees, sky, targetOf, toast, nearby:nearGuide,
+    redraw:() => { needsRender = true; }, refreshLabels,
+    isolate(active,place) {
+      if (active) {
+        mapYear = state.year;
+        selectionBeforeWalk = B.uniforms.uSel.value;
+        B.uniforms.uSel.value = place ? 100000+place.info : -1;
+        if (state.timeline) setYear(2026);
+        hideTip();
+        setHover(-1);
+        if (outline) outline.visible = false;
+      } else {
+        B.uniforms.uSel.value = selectionBeforeWalk;
+        setYear(mapYear);
+      }
+      lamps.pedestrian(active);
+      if (routeGroup) routeGroup.visible = !active;
+      iso.mesh.visible = !active && walk.iso;
+    },
     changeLang:() => $('#langBtn').click(),
     beforeOpen() {
       stopTour(false);
@@ -212,18 +231,17 @@ async function main() {
   setTimeout(() => loadEl.remove(), 900);
   if (location.hash.length > 1) restoreLink();
   addEventListener('hashchange', restoreLink);
-  guides.openById(params.get('guide'));
+  guides.launch(params);
 }
 
-function visitGuide(guide) {
-  select(null);
-  if (state.timeline) setYear(2026);
-  if (narrow()) expandDirectory(false);
-  setDock('');
-  const [x,y] = guide.xy;
-  const target = new THREE.Vector3(x, T.worldY(x,-y) + 1.38, -y);
-  const visit = {target, dist:narrow() ? 7.6 : 5.6, yaw:-guide.yaw, pitch:.21};
-  controls.flyTo(frameSubject(visit,camera,visibleBox()));
+function nearGuide(x,y) {
+  let best, radius = 110;
+  for (const b of data.info) {
+    if (!b.code || !b.lp) continue;
+    const d = Math.hypot(x-b.lp[0],y-b.lp[1]);
+    if (d < radius) { best = b; radius = d; }
+  }
+  return best ? infoName(best) : placeName(x,y);
 }
 
 function visibleBox() {
@@ -343,7 +361,7 @@ function setupControls() {
   });
   let hoverXY = null;
   canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || controls.mode || document.body.classList.contains('focus-map')) { hideTip(); return; }
+    if (!controls.enabled || e.pointerType !== 'mouse' || controls.mode || document.body.classList.contains('focus-map')) { hideTip(); return; }
     hoverXY = [e.clientX, e.clientY];
     requestHover();
   });
@@ -581,6 +599,7 @@ function renderCard() {
       ${walkBlock()}`;
   }
   card.innerHTML = html;
+  guides?.card($('.walk-block',card),sel);
   if (places.has(sel.id)) {
     const saved = directory.saved.has(sel.id);
     const btn = document.createElement('button');
@@ -1198,7 +1217,7 @@ function setupUI() {
   $('#langBtn').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'zh' : 'en'; applyLang(); });
   expandDirectory(!narrow());
   $('#dirToggle').onclick = () => expandDirectory($('#dirToggle').getAttribute('aria-expanded') !== 'true');
-  canvas.addEventListener('pointerdown', () => { if (narrow()) expandDirectory(false); });
+  canvas.addEventListener('pointerdown', () => { if (controls.enabled && narrow()) expandDirectory(false); });
   matchMedia('(max-width: 1000px), (max-height: 580px)').onchange = () => {
     setDock('');
     expandDirectory(!narrow() && !(innerWidth < 1160 && state.sel));
@@ -1287,7 +1306,7 @@ function setupUI() {
     setDock(open ? '' : b.dataset.tab);
   }));
   addEventListener('keydown', (e) => {
-    if ($('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('#search')) return;
+    if (guides.active() || $('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('#search')) return;
     if (e.key !== 'Escape' && e.target.closest('input, textarea, select')) return;
     if (e.key.toLowerCase() === 'f') { focusMap(!document.body.classList.contains('focus-map')); return; }
     if (e.key === '/') { e.preventDefault(); focusMap(false); $('#search').focus(); }
@@ -1397,39 +1416,44 @@ function adaptResolution(now, moving) {
     renderer.setSize(W, H, false);
   }
 }
+function refreshLabels() {
+  if (!state.layers.labels || document.body.classList.contains('focus-map') || guides?.active()) return;
+  labels.update(camera, controls.dist, W, H, kinds, blockers());
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  let moved = controls.update(dt);
+  const outing = guides.active();
+  let moved = outing ? false : controls.update(dt);
   if (state.playing) {
     const y = 1962 + ((now - playStart) / 16000) * 64;
     if (y >= 2026) { setYear(2026); togglePlay(); } else setYear(y, true);
     $('#yearRange').value = String(Math.round(state.year));
     moved = true;
   }
-  const actorChanged = guides.update(now);
-  if (moved || needsRender) {
+  const actorChanged = guides.update(now, dt);
+  if (moved || needsRender || outing) {
     needsRender = false;
     kinds.poi = state.layers.pois;
     sky.follow(camera, controls.target, controls.dist);
     trees.updateLOD(camera.position);
     scene.fog.near = controls.dist * 1.6 + 2500;
     scene.fog.far = controls.dist * 5 + 9000;
-    drawOverview(controls,state);
+    if (!outing) drawOverview(controls,state);
     $('#compass').style.transform = `rotate(${-controls.yaw}rad)`;
     // keep the route a readable width at any zoom
-    if (walk.route?.dist > .1 && Math.abs(Math.log(routeWidthFor(controls.dist) / routeWidth)) > 0.3) drawRoute();
+    if (!outing && walk.route?.dist > .1 && Math.abs(Math.log(routeWidthFor(controls.dist) / routeWidth)) > 0.3) drawRoute();
     if (walk.iso) iso.setWidth(controls.dist);
     placePins();
-    if (state.layers.labels && !document.body.classList.contains('focus-map')) labels.update(camera, controls.dist, W, H, kinds, blockers());
+    refreshLabels();
     // the button names the view it switches to
     const tiltTo = controls.pitch > 1.3 ? '3D' : '2D';
     if (tiltBtn.textContent !== tiltTo) tiltBtn.textContent = tiltTo;
     renderer.render(scene, camera);
     if (window.twin) window.twin.frames++;
   } else if (actorChanged) renderer.render(scene, camera);
-  adaptResolution(now, moved);
+  adaptResolution(now, moved || outing);
 }
 
 main().catch((err) => {

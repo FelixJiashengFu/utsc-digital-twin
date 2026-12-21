@@ -365,7 +365,9 @@ float facadeWindows(vec4 w, float bid, out float lit) {
   float coverage = (x1 - x0) * (y1 - y0);
   float fade = 1.0 - smoothstep(0.25, 0.55, max(fw.x, fw.y));
   m = mix(coverage * 0.8, m, fade);
-  float r = hash13(vec3(floor(q.x), floor(q.y), bid));
+  // Perspective interpolation can perturb even a constant building identifier.
+  // Quantize before hashing to keep the same window lit at pedestrian scale.
+  float r = hash13(vec3(floor(q.x), floor(q.y), floor(bid+0.5)));
   lit = style > 4.5 && style < 5.5 ? 0.6 : step(0.42, r) * (0.65 + 0.35 * fract(r * 7.13));
   lit = mix(0.45, lit, fade);
   return m;
@@ -649,6 +651,17 @@ export function buildTrees(data, T, keepFraction) {
   trunk.translate(0, 0.5, 0);
   const crownMat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, flatShading: false });
   const trunkMat = new THREE.MeshStandardMaterial({ color: '#5b4636', roughness: 1 });
+  // Hide only nearby foliage while tracking a pedestrian below the canopy.
+  const cutaway = { value:new THREE.Vector3() };
+  for (const material of [crownMat,trunkMat]) material.onBeforeCompile = shader => {
+    shader.uniforms.guideClearance = cutaway;
+    shader.vertexShader = 'uniform vec3 guideClearance;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+      #include <project_vertex>
+      if (guideClearance.z > 0. && distance(instanceMatrix[3].xz, guideClearance.xy) < guideClearance.z) {
+        gl_Position = vec4(2., 2., 2., 1.);
+      }
+    `);
+  };
   const TILE = 400;
   const tiles = new Map();
   const tr = data.trees;
@@ -725,7 +738,7 @@ export function buildTrees(data, T, keepFraction) {
       t.lo.visible = !near;
     }
   }
-  return { group, setSeason, updateLOD, count: n };
+  return { group, setSeason, updateLOD, cutaway, count: n };
 }
 
 // ---------------------------------------------------------------- selection outline
@@ -824,5 +837,9 @@ export function buildStreetLights(data, T) {
     group.visible = f > 0.05;
     for (const m of mats) m.opacity = Math.min(1, f * 1.1);
   }
-  return { group, setNight, count: (road.length + walk.length) / 3 };
+  function pedestrian(on) {
+    mats[0].size = on ? 1.8 : 16;
+    mats[1].size = on ? 1.1 : 9;
+  }
+  return { group, setNight, pedestrian, count: (road.length + walk.length) / 3 };
 }

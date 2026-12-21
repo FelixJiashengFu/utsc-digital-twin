@@ -1,7 +1,7 @@
 // One rig per person. The map and the conversation stage take turns displaying it.
 import * as THREE from 'three';
 
-export const guideAsset = (id, type) => 'guides/' + id + '.' + type + '?v=6bff201466';
+export const guideAsset = (id, type) => 'guides/' + id + '.' + type + '?v=2c6a2237b5';
 const actors = new Map();
 const up = new THREE.Vector3(0, 1, 0);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -37,7 +37,7 @@ function campusTee(tee) {
 }
 
 async function loadActor(id) {
-  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=6bff201466');
+  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=2c6a2237b5');
   const { scene: body, animations } = await new GLTFLoader().loadAsync(guideAsset(id, 'glb'));
   body.name = 'guide-' + id;
   const face = body.getObjectByName('Body');
@@ -49,6 +49,10 @@ async function loadActor(id) {
   const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(basis);
   const mixer = new THREE.AnimationMixer(body);
   const clips = Object.fromEntries(animations.map(a => [a.name, mixer.clipAction(a)]));
+  // Each rig's in-place cycle is fitted to its own shoe contact points. Advance
+  // the legs by path length, independent of render cadence and playback speed.
+  const stride = body.userData.walkStride;
+  clips.Walk.setEffectiveTimeScale(0);
   let action = clips.Idle.play(), elapsed = 0;
   mixer.update(0);
   body.updateMatrixWorld(true);
@@ -80,14 +84,18 @@ async function loadActor(id) {
   const turn = new THREE.Quaternion(), parent = new THREE.Quaternion();
   const dir = new THREE.Vector3(), look = new THREE.Vector3();
   const morph = (name, value) => { face.morphTargetInfluences[face.morphTargetDictionary[name]] = value; };
-  function pose(name, instant = false) {
-    const next = clips[motion.matches ? 'Idle' : name];
+  function pose(name, instant = false, forceMotion = false) {
+    const next = clips[motion.matches && !forceMotion ? 'Idle' : name];
     if (next === action && !instant) return;
+    if (motion.matches) instant = true;
     for (const clip of Object.values(clips)) if (clip !== action || instant) clip.stop();
     next.reset().setLoop(next === clips.Wave ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
     next.clampWhenFinished = true;
     next.setEffectiveWeight(1).play();
-    if (!instant && next !== action) action.crossFadeTo(next, .42, false);
+    if (!instant && next !== action) {
+      const walking = action === clips.Walk || next === clips.Walk;
+      action.crossFadeTo(next, walking ? .16 : .42, false);
+    }
     action = next;
     if (instant) {
       mixer.update(0);
@@ -133,7 +141,14 @@ async function loadActor(id) {
     morph('mouthFunnel', vowel * (.13 + .11 * Math.sin(elapsed * 13)));
     morph('mouthPucker', vowel * .1);
   }
-  return { root, pose, animate, eyeLevel, waveDuration:clips.Wave.getClip().duration };
+  function walk(metres, dt, forceMotion = false) {
+    pose('Walk', false, forceMotion);
+    if (action === clips.Walk) {
+      action.time = THREE.MathUtils.euclideanModulo(metres, stride) / stride * action.getClip().duration;
+    }
+    animate(dt);
+  }
+  return { root, pose, animate, walk, eyeLevel, waveDuration:clips.Wave.getClip().duration };
 }
 
 export function actorFor(id) {
@@ -257,47 +272,66 @@ export function mapActors({ guides, scene, camera, terrain, redraw }) {
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = .018;
   shadow.renderOrder = 19;
-  const spots = guides.map(guide => {
-    const [x, y] = guide.xy;
-    const point = new THREE.Vector3(x, terrain.worldY(x, -y) + .4, -y);
-    return { guide, point, actor: null, requested: false };
-  });
+  const spots = guides.map(guide => ({
+    guide, point:new THREE.Vector3(), marker:new THREE.Vector3(), actor:null, loading:null, retry:0,
+  }));
+  function prepare(spot) {
+    if (spot.actor) return Promise.resolve(spot.actor);
+    if (spot.loading) return spot.loading;
+    spot.loading = actorFor(spot.guide.id).then(model => {
+      spot.actor = model;
+      spot.shadow = shadow.clone();
+      spot.shadow.rotation.order = 'YXZ';
+      group.add(spot.shadow);
+      redraw();
+      return model;
+    }).catch(() => {
+      spot.retry = performance.now() + 30000;
+      return null;
+    }).finally(() => { spot.loading = null; });
+    return spot.loading;
+  }
   const ray = new THREE.Raycaster(), screen = new THREE.Vector3();
   let last = 0;
-  function update(now, open, enabled) {
+  function update(now, open, enabled, people, active, paused) {
     group.visible = enabled && !open;
     if (!group.visible) return false;
-    const tick = !motion.matches && now - last >= 65;
+    const dt = Math.min(.1, Math.max(0,now-last)/1000);
+    const tick = active || (!motion.matches && now - last >= 33);
     let animated = false;
-    for (const spot of spots) {
-      const { guide, point, actor } = spot;
+    for (const [index,spot] of spots.entries()) {
+      const { point, actor } = spot, person = people[index];
+      const { x, y, yaw, mode } = person;
+      const ground = terrain.worldY(x,-y);
+      point.set(x, ground + .4 + (person.lift || 0), -y);
+      spot.marker.copy(point).addScaledVector(up, 1.95);
       const close = camera.position.distanceToSquared(point) < 95 * 95;
       if (close) screen.copy(point).addScaledVector(up, 1).project(camera);
       const near = close && Math.abs(screen.x) < 1.45 && Math.abs(screen.y) < 1.55 && Math.abs(screen.z) <= 1;
-      if (near && !spot.requested) {
-        spot.requested = true;
-        actorFor(guide.id).then(model => {
-          spot.actor = model;
-          spot.shadow = shadow.clone();
-          group.add(spot.shadow);
-          spot.shadow.position.copy(point);
-          spot.shadow.position.y += .018;
-          spot.shadow.rotation.order = 'YXZ';
-          spot.shadow.rotation.y = guide.yaw;
-          redraw();
-        }).catch(() => { /* the portrait marker remains usable */ });
-      }
+      if (near && !actor && !spot.loading && now >= spot.retry) prepare(spot);
       if (!actor) continue;
       const root = actor.root;
       if (root.parent !== group) {
         group.add(root);
-        root.position.copy(point);
-        root.rotation.y = guide.yaw;
-        actor.animate(0);
+        spot.mode = null;
       }
       spot.shadow.visible = root.visible = near;
-      if (near && tick) {
-        actor.animate((now - last) / 1000);
+      if (near && (tick || mode !== spot.mode)) {
+        root.position.copy(point);
+        root.rotation.y = yaw;
+        spot.shadow.position.copy(point);
+        spot.shadow.position.y += .018;
+        spot.shadow.rotation.y = yaw;
+        const frameTime = paused ? 0 : dt;
+        if (paused && spot.mode !== mode) {
+          actor.pose(mode === 'walk' ? 'Walk' : mode === 'talk' ? 'Talk' : 'Idle', true, active);
+        }
+        if (mode === 'walk') actor.walk(person.distance,frameTime,active);
+        else {
+          actor.pose(mode === 'talk' ? 'Talk' : 'Idle');
+          actor.animate(frameTime,null,mode === 'talk');
+        }
+        spot.mode = mode;
         animated = true;
       }
     }
@@ -310,5 +344,5 @@ export function mapActors({ guides, scene, camera, terrain, redraw }) {
     ray.far = surface ? surface.distanceTo(pointerRay.origin) + .2 : 100;
     return spots.find(s => s.actor?.root.visible && ray.intersectObject(s.actor.root, true).length)?.guide;
   }
-  return { update, spots, hit };
+  return { update, spots, hit, prepare };
 }

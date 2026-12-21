@@ -10,19 +10,32 @@ with local three.js assets. Campus geometry is a snapshot from **October 2026**.
 
 ## Meet the guides · 校园数字人
 
-[**Mei · Student Centre**](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=mei) ·
-[**Marcus · 环境科学与化学楼**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=marcus) ·
-[**Olivia · Highland Creek**](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=olivia)
+[**Walk to IC with Mei**](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=mei&walk=IC) ·
+[**跟 Marcus 去 EV**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&guide=marcus&walk=EV) ·
+[**Walk along with Olivia**](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=olivia&scene=roam) ·
+[**三人碰面聊天**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&scene=meet)
 
-Select a portrait pin or **Meet the guides**. Ask for a building code, coffee or a walking time.
-Select a result to open the route. The location below each name takes you to the guide on a
-campus path. These three fictional guides wave, blink and gesture, with optional browser speech.
-The viewer only loads a full 3D model when you approach a guide or open a conversation.
+**Try “Take me to EV”** in [Mei’s chat](https://felixjiashengfu.github.io/utsc-digital-twin/?guide=mei),
+or pick a guide on a building card and choose
+**Guide me**. Follow the turquoise path, pause at a turn or drag the progress bar.
+The guide stays outdoors and stops near the building. The regular map route may use indoor shortcuts.
 
-点「校园数字人」或地图头像，试试「图书馆在哪儿？」或「去 EV 要多久？」。默认使用校园地图回答，
-无需密钥。点「模型设置」可为每位向导单独接入模型，也可以共用一个接口。对话和设置在刷新后清除。
+**Walk along** follows a guide as they choose paths and stop to chat with another guide they meet.
+**Meet up** brings all three fictional guides together by the Student Centre. The built-in
+conversations run locally, with optional on-device speech. For a round of **AI chat**, connect
+at least two guides and send a topic. Each participant makes one model request. Private chats stay separate.
 
-**[Model setup and examples · 模型接入指南](docs/guides.md)** covers OpenAI-compatible services,
+点「校园数字人」，输入「带我去 EV」，或在教学楼卡片上选择向导，点「带我去」。
+青色路线沿室外步道通向楼外，可能比普通地图路线更远。「自由漫步」可以跟着向导逛校园，
+看他们在路上偶遇交谈。「碰面聊天」让三人在学生中心附近集合，默认使用本地台词，可开启本机朗读。
+接入至少两位向导的模型后，点「AI 互聊」并发送话题即可开始一轮讨论。每位参与者调用一次模型，私聊记录不会加入讨论。
+
+<p align="center">
+  <img width="49%" alt="Following a guide along the outdoor route to a campus building" src="docs/walking.png">
+  <img width="49%" alt="三位数字人在学生中心附近碰面聊天" src="docs/meet.png">
+</p>
+
+**[Walk controls and model setup · 带路操作与模型接入](docs/guides.md)** covers OpenAI-compatible services,
 Responses, Claude, Gemini, Ollama and custom JSON APIs. The public site has no embedded keys.
 Use the optional local relay for long-lived keys or services without browser access.
 For installed Ollama models, run `npm run serve:ollama` with Node 20+ or double-click
@@ -111,6 +124,10 @@ tools/qa.mjs         automated browser checks (headless Chrome): language defaul
 tools/check.mjs      graph, routing, catalogue, link and elevation checks without a browser
 tools/qa-explore.mjs browser checks for search, saved places, terrain, routing, sharing and small screens
 tools/qa-guides.mjs   guide, model settings, privacy and mobile checks using simulated API responses
+tools/qa-walks.mjs    browser checks for motion, meetings, AI turns, escort controls and mobile layouts
+tools/check-roam.mjs  simulated encounters, spacing, departures and handoff after a guided walk
+tools/check-escort.mjs outdoor routing and clearance checks
+tools/check-voices.mjs checks for opt-in local voices in meetings
 tools/guide-relay.mjs optional same-origin, loopback-only local model gateway
 tools/preview.mjs    capture preview.png and the screenshots in docs/
 src/                 app.js, controls.js (camera), world.js (scene), atlas.js (relief and inset),
@@ -118,7 +135,8 @@ src/                 app.js, controls.js (camera), world.js (scene), atlas.js (r
                      sky.js, labels.js, i18n.js
 src/vendor/          three.js r170 (MIT), served from the site itself so no CDN is needed
 src/guides/          locally served rigs, portraits, campus backdrops and character licences
-src/guide*.js        guidebook, actors, bilingual UI and text model adapters
+src/guide*.js        actors, roaming, conversations, camera follow, bilingual UI and text model adapters
+src/escort-path.js   outdoor routes and distance-based movement along mapped paths
 dist/                the published site; .github/workflows/pages.yml deploys it on every push to main
 ```
 
@@ -135,10 +153,13 @@ npm test
 npm run serve                         # http://localhost:8642/
 ```
 
-In a second terminal, run `npm run qa`, `npm run qa:explore` and `npm run qa:guides`. Screenshots go to `qa/`.
+In a second terminal, run `npm run qa`, `npm run qa:explore`, `npm run qa:guides` and `npm run qa:walks`.
+Screenshots go to `qa/`. The walk tests use simulated model replies and need no key.
+To test the published walks, run
+`npm run qa:walks -- https://felixjiashengfu.github.io/utsc-digital-twin/`.
 To exercise a local Ollama relay, use `node tools/qa-guides.mjs http://127.0.0.1:PORT/ --live-ollama`
 with the port printed at startup.
-Run `node tools/preview.mjs` to refresh the images in this README.
+Run `node tools/preview.mjs` to refresh the map and route images in this README.
 Commit the rebuilt `dist/` with changes to the viewer. The build gives the entire module graph a shared
 release hash so that an updated dependency cannot leave cached parent imports pointing to old code.
 
@@ -162,6 +183,10 @@ deno run -A --unsafe-proto tools/qa-explore.mjs
 Click or tap anywhere for the walking time · drag to pan · right-drag (or Shift/Ctrl-drag) to rotate and tilt · scroll or pinch to zoom ·
 double-click to zoom in · two-finger twist to rotate · arrow keys pan, `+`/`-` zoom, `Q`/`E` rotate ·
 `/` focuses search · `F` toggles panels · `Esc` closes the current interaction.
+
+During a guided walk, press **Space** with the scene focused to pause or resume.
+**Esc** first cancels a pending AI round or topic form, then returns to the map.
+漫步或带路时，焦点在场景上可按空格暂停或继续。按 Esc 可取消当前的 AI 互聊或话题输入，再按一次返回地图。
 
 ## Data and licences
 

@@ -1,12 +1,15 @@
 /* An entry in the existing directory and three portrait pins on the map. */
 .dir-top { flex-wrap:wrap; }
+.guide-entries { flex:1 0 100%; display:flex; gap:5px; }
 #guideBtn {
-  flex:1 0 100%; display:flex; align-items:center; gap:12px; min-height:44px; padding:5px 11px;
+  flex:1; display:flex; align-items:center; gap:8px; min-height:44px; padding:5px 9px;
   background:#203e58; border:1px solid #73ddda40; border-radius:10px; color:#dcfbff;
   font-weight:650; font-size:14px;
 }
 #guideBtn:hover { background:#2b506d; }
-#guideBtn svg { margin-left:auto; color:var(--accent); }
+#guideBtn svg { display:none; }
+#meetMap { border-radius:10px; padding:0 10px; background:#153e47; border:1px solid #73ddda40; font-size:13px; font-weight:650; color:#aef9e9; }
+#meetMap:hover { background:#205865; }
 #guideFaces { display:flex; }
 #guideFaces img { height:32px; width:32px; border-radius:50%; border:2px solid #203e58; }
 #guideFaces img + img { margin-left:-9px; }
@@ -27,6 +30,8 @@
 .compact .lbl-guide span, .guide-sr { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
 @media (max-width:1000px), (max-height:580px) {
   .dir-top { flex-wrap:nowrap; gap:5px; }
+  .guide-entries { flex:none; }
+  #meetMap { display:none; }
   #guideBtn { flex:0 0 auto; font-size:12px; min-height:36px; padding:3px 8px; gap:5px; }
   #guideBtn svg, #guideFaces img + img { display:none; }
   #guideFaces img { height:27px; width:27px; }
@@ -233,4 +238,110 @@
 @media (max-height:500px) and (max-width:520px) {
   #guideDialog { grid-template-rows:54px minmax(0,1fr); }
   .guide-caption, #guidePortrait, #guidePoster { display:none; }
+}
+
+/* Building and conversation entrances into a walk */
+@media (min-width:1001px) and (max-width:1260px) {
+  #guideFaces img { width:26px; height:26px; }
+  #guideBtn, #meetMap { font-size:12px; padding-inline:7px; }
+}
+.guide-trips, #guidePlanner > div, .guide-target, .wk-guide, #outingForm > div {
+  display:flex; align-items:center; gap:6px;
+}
+.guide-trips { padding-top:12px; }
+#guideDialog .guide-trips button { flex:1; font-size:13px; padding:7px 3px; min-height:36px; }
+#guideDialog #guideTrip, #guideDialog #guideStart, #guideDialog .guide-lead {
+  color:#092239; background:var(--person); font-weight:680;
+}
+#guideDialog :is(#guideTrip,#guideStart,.guide-lead):hover { background:#e8ffff; }
+#guidePlanner p { margin:12px 0 7px; font-size:13px; color:var(--muted); }
+#guideDestination { font-size:14px; flex:1; height:40px; }
+.guide-target { margin-top:6px; align-items:stretch; }
+#guideDialog .guide-target .guide-route { flex:1; min-width:0; margin:0; }
+#guideDialog .guide-lead { flex:none; font-size:13px; padding:6px 9px; }
+.wk-guide { margin-top:9px; }
+.wk-guide select { font:inherit; padding:8px 10px; flex:1; }
+.wk-guide button { flex:1.65; color:#0c293c; font-weight:700; background:#7de6d8; border:0; padding:9px 6px; border-radius:8px; }
+.wk-guide button:hover { background:#b6fff2; }
+.wk-guide button:disabled { opacity:.5; }
+.lbl-guide.speaking { outline:3px solid var(--person); }
+.lbl-guide .talk-tip { position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%); background:#102136; color:white; border-radius:12px; padding:9px 12px; white-space:normal; min-width:198px; font-size:13px; box-shadow:var(--shadow); }
+
+/* Full-screen, ground-level view on the existing WebGL campus. */
+body.outing-active :is(.topbar,.dir,#labels,#pins,#walkbar,#dock,#presets,#inset,.mapctl,#card,#legend,#tip,#tourBar,#hint) { display:none !important; }
+body.outing-active #scene { cursor:default; }
+#outing {
+  position:fixed; inset:0; z-index:24; pointer-events:none; --person:#73ddda;
+  --inset:max(16px,2.2vmin); background:linear-gradient(180deg,#061b3636,transparent 18%,transparent 65%,#08182e4d);
+}
+.outing-top { position:absolute; left:var(--inset); right:var(--inset); top:max(var(--inset),env(safe-area-inset-top)); display:flex; justify-content:space-between; align-items:flex-start; }
+#outing:focus { outline:none; }
+#outing #outingVoice { width:40px; padding:0; flex:none; }
+#outing #outingVoice[aria-pressed=true] { color:var(--accent); }
+#outing[data-mode="meet"] #outingActions { justify-content:flex-end; }
+#outing button, #outing select, #outing input { pointer-events:auto; border:1px solid transparent; border-radius:11px; background-color:#233d57; padding:9px 12px; font-size:14px; line-height:1.35; font-weight:600; min-height:40px; }
+#outing button { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+#outing .outing-top button { border-radius:24px; padding:10px 16px; background:#0c2038ef; border-color:#ffffff38; box-shadow:var(--shadow); }
+#outing button:hover { background:#305677; }
+#outing button:disabled { opacity:.6; cursor:default; }
+#outing button:is(#outingLead,#outingGenerate,#outingSkip,#outingAI) { background:var(--person); color:#091d31; }
+#outing button:is(#outingLead,#outingGenerate,#outingSkip,#outingAI):hover { background:#ebffff; }
+#routeSketch { position:absolute; right:var(--inset); top:calc(var(--inset) + 56px); width:180px; height:130px; border:1px solid #ffffff40; background:#102136ea; border-radius:16px; box-shadow:var(--shadow); }
+.outing-panel {
+  position:absolute; bottom:max(var(--inset),env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+  width:min(590px,100% - 2 * var(--inset)); padding:15px 19px; border-radius:19px; pointer-events:auto;
+  background:#0b1d31f5; color:#f2f7fa; border:1px solid #ffffff2e; box-shadow:0 8px 28px #05142855;
+}
+.outing-head, .outing-foot, #outingSwitch { display:flex; align-items:center; gap:10px; }
+.outing-head { min-height:50px; }
+.outing-copy { flex:1; min-width:0; line-height:1.45; }
+#outingTitle { font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
+#outingLine { font-size:14px; color:#d4e3f1; overflow-wrap:anywhere; max-height:5.8em; overflow-y:auto; }
+#outingFace, #outingSwitch img { background:var(--person); border-radius:50%; width:44px; height:44px; }
+#outingFace { box-shadow:0 0 0 2px #172c45,0 0 0 3px var(--person); margin-right:4px; }
+#outing #outingPause { padding:0; width:40px; flex:none; }
+#outing #outingSpeed { width:73px; padding-inline:8px; }
+.outing-foot { margin-top:12px; gap:8px; }
+#outing #outingSeek { margin:6px 0 0; width:100%; height:23px; min-height:0; padding:0; accent-color:var(--person); cursor:pointer; background:transparent; }
+#outingProgress .outing-foot { margin-top:0; justify-content:space-between; }
+#outingRemaining { color:#c7daeb; font-size:13px; font-variant-numeric:tabular-nums; }
+#outingSwitch { gap:6px; margin-right:auto; }
+#outing #outingSwitch button { padding:0; width:36px; min-height:36px; border-radius:50%; background:none; }
+#outingSwitch img { width:33px; height:33px; }
+#outingSwitch button[aria-pressed=true] { outline:2px solid var(--person); outline-offset:1px; }
+#outingForm { margin-top:12px; }
+#outingForm label, #outingError { font-size:13px; display:block; margin-bottom:8px; color:#cde0ec; }
+#outingError { color:#ffcf8e; }
+#outing #outingTopic { min-width:0; font-size:16px; flex:1; color:var(--text); border:1px solid #6685a5; }
+#outingSigns span { position:absolute; left:0; top:0; white-space:nowrap; padding:4px 11px; font-weight:700; background:#102136eb; border-radius:15px; color:var(--person); border:1px solid var(--person); box-shadow:var(--shadow); }
+#outingSigns span.speaking { background:var(--person); color:#0c233c; }
+@media (max-width:650px), (max-height:580px) {
+  #outing { --inset:9px; }
+  #outing .outing-top button, #outing button, #outing select { font-size:13px; min-height:36px; padding:7px 10px; gap:4px; }
+  .outing-panel { padding:12px; border-radius:15px; }
+  #outingTitle { font-size:15px; }
+  #outingLine,#outingRemaining { font-size:12px; }
+  #outing #outingSpeed { width:60px; padding-inline:4px; }
+  #outing #outingPause, #outing #outingVoice { width:34px; }
+  #outingTitle { white-space:normal; overflow-wrap:anywhere; font-size:14px; }
+  .outing-head { align-items:flex-start; }
+  #outingFace { width:34px; height:34px; }
+  #outingSwitch img { width:28px; height:28px; }
+  #outing #outingSwitch button { width:30px; min-height:30px; }
+  .outing-head,.outing-foot { gap:6px; }
+  #routeSketch { top:calc(var(--inset) + 45px); width:110px; height:80px; }
+  #outingActions { flex-wrap:wrap; }
+  #outing #outingActions > button { padding-inline:8px; }
+  #guideDialog .guide-trips button { min-height:32px; padding-block:5px; }
+  .guide-trips { padding-top:8px; }
+}
+@media (max-height:480px) {
+  .outing-panel { width:min(510px,100% - 20px); padding:9px 12px; }
+  .outing-head { min-height:38px; }
+  #outingLine { max-height:3em; }
+  #outing .outing-foot { margin-top:4px; }
+  #outing #outingSeek { height:16px; margin-top:3px; }
+  #outing #outingSkip { min-height:26px; padding-block:3px; }
+  #guidePlanner p { margin:3px 0; }
+  #guideDialog:has(#guidePlanner:not([hidden])) #guideLog { display:none; }
 }

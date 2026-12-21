@@ -12,8 +12,8 @@ export const guides = [
     id:'marcus', name:'Marcus', xy:[-286.5, 257.5], yaw:1.16, color:'#ffc36e',
     role:{ en:'Science & research', zh:'理科楼向导' }, stop:{ en:'North campus · EV', zh:'北校区 · EV' },
     style:'Explain the science buildings, their research and architecture. Distinguish building codes from room numbers.',
-    hello:{ en:'I’m Marcus, outside the Environmental Science & Chemistry Building. Which building is your class in?',
-      zh:'我是 Marcus，在北校区的环境科学与化学楼旁。你在哪栋楼上课？可以直接发我 EV、IC 这样的楼号。' },
+    hello:{ en:'I’m Marcus. Which building is your class in? Say “Take me to EV” to walk there together.',
+      zh:'我是 Marcus。你在哪栋楼上课？直接说「带我去 EV」，我就陪你走到楼外。' },
     questions:{en:['How far is EV?', 'What’s in IA?', 'Find the Science Wing'], zh:['走到 EV 要多久？','介绍一下 IA','科学翼楼在哪里？']},
   },
   {
@@ -110,7 +110,7 @@ export function guideContext({guide, question, places, data, state, walkTo, dura
   if (sel?.id && places.has(sel.id) && !refs.some(p => p.id === sel.id)) refs.push(places.get(sel.id));
   const system = [
     'You are ' + guide.name + ', a fictional guide at UTSC (University of Toronto Scarborough). You are not university staff.',
-    guide.style, 'Your station: ' + guide.stop.en + '. Reply concisely in ' + (zh ? 'Simplified Chinese.' : 'English.'),
+    guide.style, 'Your home area: ' + guide.stop.en + '. Reply concisely in ' + (zh ? 'Simplified Chinese.' : 'English.'),
     'Use only the supplied October 2026 map facts for routes and campus claims. Do not invent directions, live hours or closures. Walking times are estimates. Never claim to have changed the map.',
     walk.avoid ? 'Mapped stairs excluded. Accessibility is unverified.' : '',
     sel?.id && places.has(sel.id) ? 'Selected place: ' + label(places.get(sel.id)) : '',

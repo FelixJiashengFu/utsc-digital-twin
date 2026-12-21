@@ -1,5 +1,9 @@
 export const words = {
   en: {
+    roam:'Walk along', meet:'Meet up', lead:'Guide me', go:'Start walk', destination:'Choose a building', speed:'Playback speed',
+    progress:'Walk progress', chat:'Chat', aiMeet:'AI chat', generate:'Send topic', topic:'Topic for the guides',
+    location:'Find on map', noPath:'No connected outdoor walk from this start. Check the stair filter or choose another start.',
+    meetHelp:'Choose at least two guides and connect a model for each in Model settings.',
     launch:'Meet the guides', help:'API examples and local setup ↗', back:'Back to map', lang:'中文', locate:'See this guide on the map', people:'Choose a campus guide',
     clear:'New conversation', audio:'Read replies aloud', mute:'Stop reading aloud', settings:'Model settings',
     send:'Send message', cancel:'Stop reply', return:'Back to chat', thinking:'Thinking…', input:'Ask {name}…',
@@ -33,6 +37,10 @@ export const words = {
     },
   },
   zh: {
+    roam:'自由漫步', meet:'碰面聊天', lead:'带我去', go:'开始带路', destination:'选择教学楼', speed:'播放速度',
+    progress:'带路进度', chat:'对话', aiMeet:'AI 互聊', generate:'发送话题', topic:'让向导们聊什么？',
+    location:'地图上找我', noPath:'当前起点没有连通的室外路线。请检查避开楼梯设置，或更换起点。',
+    meetHelp:'请先在「模型设置」中为至少两位向导接入模型。',
     launch:'校园数字人', help:'查看接口示例与本地配置 ↗', back:'返回地图', lang:'English', locate:'在地图上找到这位向导', people:'切换校园数字人',
     clear:'新对话', audio:'朗读回复', mute:'停止朗读', settings:'模型设置', send:'发送消息', cancel:'停止回复', return:'返回对话',
     thinking:'正在思考…', input:'问问 {name}…', offline:'校园地图', local:'使用校园地图回答', relay:'本地转发服务',

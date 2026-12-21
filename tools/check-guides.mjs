@@ -30,7 +30,9 @@ for (const guide of guides) {
     if (type !== 'glb') continue;
     assert.equal(bytes.subarray(0,4).toString(),'glTF');
     const gltf = JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
-    assert.deepEqual(gltf.animations.map(a=>a.name).sort(),['Idle','Talk','Think','Wave']);
+    assert.deepEqual(gltf.animations.map(a=>a.name).sort(),['Idle','Talk','Think','Walk','Wave']);
+    const stride = gltf.scenes[gltf.scene ?? 0].extras.walkStride;
+    assert.ok(stride > 1 && stride < 2, 'guide has a calibrated stride in metres');
     const face = gltf.meshes[gltf.nodes.find(n=>n.name==='Body').mesh];
     for (const key of ['eyeBlinkLeft','eyeBlinkRight','jawOpen','mouthSmileLeft']) assert.ok(face.extras.targetNames.includes(key));
   }

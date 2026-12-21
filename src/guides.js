@@ -3,6 +3,7 @@ import { actorFor, guideAsset, mapActors, portraitStage } from './guide-actors.j
 import { defaultConnection, modelError, modelSettings } from './guide-settings.js';
 import { askModel } from './guide-api.js';
 import { words } from './guide-copy.js';
+import { createOutings } from './guide-outing.js';
 
 const $ = selector => document.querySelector(selector);
 function element(tag, cls, text) {
@@ -17,7 +18,7 @@ function title(button, text) {
 }
 
 export function campusGuides(options) {
-  const { state, data, places, labels, redraw, visit, choose, walkTo, duration, distance, origin, changeLang } = options;
+  const { state, data, places, labels, redraw, choose, walkTo, duration, distance, origin, changeLang } = options;
   const map = mapActors({ guides, ...options });
   const strings = () => words[state.lang];
   const dialog = $('#guideDialog'), launch = $('#guideBtn'), chat = $('#guideLog'), input = $('#guideInput');
@@ -25,6 +26,43 @@ export function campusGuides(options) {
   const sessions = new Map(guides.map(g => [g.id, {config:defaultConnection(), entries:[], draft:''}]));
   let guide = guides[0], stage, pending, voice, readAloud = false, gestureTimer, portraitTicket = 0;
   const session = () => sessions.get(guide.id);
+  const planner = $('#guidePlanner'), destination = $('#guideDestination');
+  const campuses = [...places.values()].filter(p=>p.kind==='campus').sort((a,b)=>
+    Number(b.category==='teach') - Number(a.category==='teach') || (a.code||'zz').localeCompare(b.code||'zz'));
+  let walkStart;
+  const walks = createOutings({...options,guides,map,open,close,plan,configFor:g=>sessions.get(g.id).config});
+  function plan(start, preset) {
+    walkStart = start;
+    const zh = state.lang==='zh';
+    const from = start ? (zh?'当前位置':'Current position') : origin();
+    $('#planOrigin').textContent = zh ? '从' + from + '附近的室外步道出发' : 'From the outdoor path near ' + from;
+    destination.replaceChildren(new Option(strings().destination, ''));
+    for (const p of campuses) destination.add(new Option((p.code?p.code+' · ':'') + placeLabel(p,state.lang),p.id));
+    destination.value = preset || (state.sel?.kind==='campus' ? state.sel.id : '');
+    planner.hidden = false;
+    $('#guideTrip').setAttribute('aria-expanded','true');
+    destination.focus({preventScroll:true});
+  }
+  function hidePlanner() {
+    planner.hidden = true;
+    walkStart = undefined;
+    $('#guideTrip').setAttribute('aria-expanded','false');
+  }
+  function startTrip(person,place,start) {
+    if (!walks.lead(person,place,start)) {
+      if (dialog.open) message(strings().noPath);
+      else options.toast(strings().noPath);
+      return false;
+    }
+    return true;
+  }
+  planner.onsubmit = e => {
+    e.preventDefault();
+    startTrip(guide,places.get(destination.value),walkStart);
+  };
+  $('#guideTrip').onclick = () => planner.hidden ? plan() : hidePlanner();
+  $('#guideMeet').onclick = $('#meetMap').onclick = () => walks.meet(guide);
+  $('#guideRoam').onclick = () => walks.watch(guide);
   const settings = modelSettings({
     strings,
     apply(config, every) {
@@ -38,7 +76,8 @@ export function campusGuides(options) {
     },
   });
   const pinsEnabled = () => state.layers.pois && !state.timeline && !state.walk.pick && !state.tour;
-  for (const {guide:g, point} of map.spots) {
+  for (const spot of map.spots) {
+    const {guide:g,marker} = spot;
     const icon = element('img');
     icon.alt = '';
     icon.src = guideAsset(g.id,'webp');
@@ -53,11 +92,12 @@ export function campusGuides(options) {
     $('#guidePeople').append(button);
     const label = labels.add({
       kind:'guide', pri:1450, maxD:2350, visible:pinsEnabled,
-      pos:point.clone().setY(point.y + 1.96), onClick:() => open(g),
+      pos:marker, onClick:() => open(g),
       html:lang => '<img alt="" src="' + icon.getAttribute('src') + '"><span>' + g.name +
         '<span class="guide-sr"> · ' + g.role[lang] + '</span></span>',
     });
     label.el.dataset.person = g.id;
+    spot.label = label;
     label.el.style.setProperty('--person',g.color);
     label.el.setAttribute('aria-haspopup','dialog');
   }
@@ -119,7 +159,8 @@ export function campusGuides(options) {
     }
     $('#guideName').textContent = guide.name;
     $('#guideRole').textContent = guide.role[lang];
-    $('#guideStop').textContent = guide.stop[lang];
+    $('#guideStop').textContent = s.location;
+    if (!planner.hidden) plan(walkStart,destination.value);
     const {config} = session();
     $('#guideMode').textContent = config.provider === 'map' ? s.local : (config.model || s.custom);
     $('#guidePrivacy').textContent = config.provider === 'map' ? s.localPrivacy : s.remotePrivacy;
@@ -140,7 +181,15 @@ export function campusGuides(options) {
       link.append(element('span','',name),element('b','',trip ? duration(trip.time) : strings().walk));
       title(link, strings().walk + ' · ' + name);
       link.onclick = () => { close(); choose(p); };
-      row.append(link);
+      if (p.kind === 'campus') {
+        const group = element('div','guide-target');
+        const lead = element('button','guide-lead',strings().lead);
+        lead.type = 'button';
+        title(lead,strings().lead + ' · ' + name);
+        lead.onclick = () => startTrip(guide,p,walkStart);
+        group.append(link,lead);
+        row.append(group);
+      } else row.append(link);
     }
     if (error) {
       const retry = element('button','guide-retry',strings().retry);
@@ -197,6 +246,20 @@ export function campusGuides(options) {
     const { entries, config } = session();
     message();
     stopSound();
+    // A clear navigation request is handled locally, even in a model chat.
+    if (/(?:带我|领我|陪我)(?:一起|走|前往|走路|步行)?(?:去|到)|(?:take|guide|walk|lead) me (?:to|there)\b/i.test(question)) {
+      let targets = findPlaces(places,question,walkTo,state.sel).filter(p=>p.kind==='campus');
+      if (!targets.length && /那里|那儿|过去|there/i.test(question)) {
+        targets = entries.findLast(m=>m.targets?.some(p=>p.kind==='campus'))?.targets.filter(p=>p.kind==='campus') || [];
+      }
+      if (targets.length===1) {
+        input.value = '';
+        if (!startTrip(guide,targets[0],walkStart)) {input.value=question;resizeInput();}
+        return;
+      }
+      plan(walkStart,targets[0]?.id);
+      return;
+    }
     input.value = '';
     resizeInput();
     chat.querySelector('.guide-prompts')?.remove();
@@ -249,6 +312,7 @@ export function campusGuides(options) {
     }
     stopSound();
     settings.close();
+    hidePlanner();
     guide = person;
     const ticket = ++portraitTicket;
     stage?.clear();
@@ -285,6 +349,7 @@ export function campusGuides(options) {
     stopSound();
     stage?.clear();
     settings.close();
+    hidePlanner();
     dialog.close();
     if (new URLSearchParams(location.search).has('guide')) {
       const link = new URL(location.href);
@@ -301,16 +366,18 @@ export function campusGuides(options) {
     e.stopPropagation();
     if (e.repeat) return;
     if (settings.visible()) settings.back();
+    else if (!planner.hidden) hidePlanner();
     else close();
   };
   dialog.oncancel = e => {
     e.preventDefault();
     if (settings.visible() && e.cancelable) settings.back();
+    else if (!planner.hidden && e.cancelable) hidePlanner();
     else close();
   };
   $('#guideBack').onclick = close;
   $('#guideLang').onclick = () => { message(); changeLang(); };
-  $('#guideLocate').onclick = () => { close(); visit(guide); };
+  $('#guideLocate').onclick = () => walks.watch(guide);
   launch.onclick = () => open(guide);
   $('#guideClear').onclick = () => {
     cancel();
@@ -344,12 +411,36 @@ export function campusGuides(options) {
     }
   };
   return {
-    updateText, close,
-    openById(id) {
-      const person = guides.find(g => g.id === id);
-      if (person) open(person);
+    updateText, close() { walks.leave(); close(); },
+    launch(params) {
+      const person = guides.find(g => g.id === params.get('guide'));
+      const scene = params.get('scene'), code = params.get('walk');
+      if (scene==='meet' || scene==='roam' || code) {
+        const url = new URL(location.href);
+        for (const key of ['guide','scene','walk']) url.searchParams.delete(key);
+        history.replaceState(null,'',url);
+        guide = person || guide;
+        if (scene==='meet') walks.meet(guide);
+        else if (scene==='roam') walks.watch(guide);
+        else startTrip(guide,campuses.find(p=>p.code && p.code===code?.toUpperCase()));
+      } else if (person) open(person);
     },
-    update: now => map.update(now, dialog.open, !state.timeline),
+    card(container,place) {
+      if (place?.kind!=='campus' || !place.id) return;
+      const row=element('div','wk-guide'), picker=element('select'), button=element('button','wk-lead',strings().lead);
+      for (const g of guides) picker.add(new Option(g.name,g.id));
+      picker.setAttribute('aria-label',strings().people);
+      picker.value=guide.id;
+      button.type='button';
+      button.onclick=()=>{
+        guide = guides.find(g=>g.id===picker.value);
+        startTrip(guide,place);
+      };
+      row.append(picker,button);
+      container.append(row);
+    },
+    active:walks.active,
+    update: (now,dt) => walks.update(now,dt,dialog.open),
     tap(pointerRay, surface) {
       const person = map.hit(pointerRay,surface);
       if (person) open(person);

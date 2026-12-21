@@ -46,10 +46,13 @@
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input id="search" type="search" autocomplete="off" spellcheck="false" data-i18n-ph="search" placeholder="Building or place">
       <kbd>/</kbd></label>
+    <div class="guide-entries">
     <button id="guideBtn" type="button" aria-haspopup="dialog" aria-controls="guideDialog">
       <span id="guideFaces" aria-hidden="true"></span><span data-guide="launch"></span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-6 4V5a1 1 0 0 1 1-1Z"/><path d="M8 10h.1m3.9 0h.1m3.9 0h.1"/></svg>
     </button>
+    <button id="meetMap" type="button" data-guide="meet"></button>
+    </div>
   </div>
   <div class="seg scopes">
     <button type="button" data-scope="buildings" data-i18n="buildings"></button>
@@ -209,6 +212,16 @@
         <span id="guideMode"></span><span data-guide="settings"></span>
         <svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
       </button>
+      <div class="guide-trips">
+        <button type="button" id="guideRoam" data-guide="roam"></button>
+        <button type="button" id="guideMeet" data-guide="meet"></button>
+        <button type="button" id="guideTrip" aria-expanded="false" aria-controls="guidePlanner" data-guide="lead"></button>
+      </div>
+      <form id="guidePlanner" hidden>
+        <p id="planOrigin"></p>
+        <div><select id="guideDestination" data-guide-title="destination" required></select>
+          <button type="submit" id="guideStart" data-guide="go"></button></div>
+      </form>
       <div id="guideLog" role="log" aria-live="polite" aria-relevant="additions"></div>
       <div id="guideNotice" role="status" hidden></div>
       <form id="guideComposer" autocomplete="off">
@@ -283,5 +296,47 @@
   <ul id="sources"></ul>
   <p class="credits" id="credits"></p>
 </dialog>
+<section id="outing" hidden tabindex="-1" aria-label="Campus walk">
+  <div class="outing-top">
+    <button type="button" id="outingExit"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span data-guide="back"></span></button>
+    <button type="button" id="outingView"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg><span></span></button>
+  </div>
+  <div id="outingSigns" aria-hidden="true"></div>
+  <canvas id="routeSketch" width="360" height="260" aria-hidden="true"></canvas>
+  <div class="outing-panel">
+    <div id="outingError" role="status" hidden></div>
+    <div class="outing-head">
+      <img id="outingFace" alt="">
+      <div class="outing-copy">
+        <strong id="outingTitle"></strong>
+        <div id="outingLine" aria-live="polite"></div>
+      </div>
+      <button id="outingVoice" type="button" hidden></button>
+      <button id="outingPause" type="button"></button>
+      <select id="outingSpeed" data-guide-title="speed">
+        <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+        <option value="8">8×</option><option value="16">16×</option><option value="32">32×</option>
+      </select>
+    </div>
+    <div id="outingProgress" hidden>
+      <input id="outingSeek" type="range" min="0" max="1000" step="1" value="0" data-guide-title="progress">
+      <div class="outing-foot"><span id="outingRemaining"></span>
+        <button id="outingSkip" type="button"></button>
+      </div>
+    </div>
+    <div id="outingActions" class="outing-foot">
+      <div id="outingSwitch"></div>
+      <button type="button" id="outingTalk" data-guide="chat"></button>
+      <button type="button" id="outingMeet" data-guide="meet"></button>
+      <button type="button" id="outingLead" data-guide="lead"></button>
+      <button type="button" id="outingAI" data-guide="aiMeet"></button>
+    </div>
+    <form id="outingForm" hidden>
+      <label id="outingTopicLabel" for="outingTopic"></label>
+      <div><input type="text" id="outingTopic" maxlength="200" required autocomplete="off" data-guide-title="topic">
+        <button type="submit" id="outingGenerate" data-guide="generate"></button></div>
+    </form>
+  </div>
+</section>
 </body>
 </html>
