@@ -1,7 +1,7 @@
 // The map keeps its original three guides. The multiplayer campus also
 // includes alumni and club members with their own outfits and interests.
-import { guides } from './guidebook.js?v=775537e84d';
-import { hosts } from './festival-people.js?v=775537e84d';
+import { guides } from './guidebook.js?v=0410d35c98';
+import { hosts } from './festival-people.js?v=0410d35c98';
 export const companions=[
   {
     id:'nora',name:'Nora',color:'#aae07d',scenery:'olivia',

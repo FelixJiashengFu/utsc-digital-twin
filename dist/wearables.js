@@ -1,13 +1,13 @@
 // Small rigid attachments in rest space. Sample the inverse bind matrix once,
 // so a hat fits identically whether selected during a walk, a wave or a pose.
 import * as THREE from 'three';
-import {wearableOptions} from './wearable-options.js?v=775537e84d';
+import {wearableOptions} from './wearable-options.js?v=0410d35c98';
 
 const ids=new Set(wearableOptions.map(w=>w.id));
 let pending;
 function library() {
-  if(!pending) pending=import('./vendor/GLTFLoader.js?v=775537e84d').then(({GLTFLoader})=>
-    new GLTFLoader().loadAsync('guides/campus-wearables.glb'+'?v=775537e84d')
+  if(!pending) pending=import('./vendor/GLTFLoader.js?v=0410d35c98').then(({GLTFLoader})=>
+    new GLTFLoader().loadAsync('guides/campus-wearables.glb'+'?v=0410d35c98')
   ).then(({scene})=>scene).catch(err=>{pending=null;throw err;});
   return pending;
 }

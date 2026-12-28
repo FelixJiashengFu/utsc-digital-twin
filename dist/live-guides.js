@@ -1,13 +1,13 @@
-import {liveCast as guides,companions} from './campus-people.js?v=775537e84d';
-import {hosts} from './festival-people.js?v=775537e84d';
-import {campusLife} from './campus-life.js?v=775537e84d';
-import {passingHello,exchangeAt} from './campus-chat.js?v=775537e84d';
-import {guideAsset} from './guide-actors.js?v=775537e84d';
-import {liveTours,liveBuildings,makeTrip,homePose} from './live-paths.js?v=775537e84d';
-import {elapsed,riderPose} from './live-expeditions.js?v=775537e84d';
-import {stampTour,stampStops} from './trail-book.js?v=775537e84d';
-import {events} from './festival-copy.js?v=775537e84d';
-import {greetVisitor} from './live-dialogue.js?v=775537e84d';
+import {liveCast as guides,companions} from './campus-people.js?v=0410d35c98';
+import {hosts} from './festival-people.js?v=0410d35c98';
+import {campusLife} from './campus-life.js?v=0410d35c98';
+import {passingHello,exchangeAt} from './campus-chat.js?v=0410d35c98';
+import {guideAsset} from './guide-actors.js?v=0410d35c98';
+import {liveTours,liveBuildings,makeTrip,homePose} from './live-paths.js?v=0410d35c98';
+import {elapsed,riderPose} from './live-expeditions.js?v=0410d35c98';
+import {stampTour,stampStops} from './trail-book.js?v=0410d35c98';
+import {events} from './festival-copy.js?v=0410d35c98';
+import {greetVisitor} from './live-dialogue.js?v=0410d35c98';
 
 const $=s=>document.querySelector(s);
 const building=id=>liveBuildings.find(b=>b.id===id);

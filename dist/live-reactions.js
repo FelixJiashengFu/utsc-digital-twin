@@ -1,6 +1,6 @@
-import {castIds} from './campus-people.js?v=775537e84d';
-import {reactions,radius,offerLife} from './room-reactions.js?v=775537e84d';
-import {ease} from './festival-motion.js?v=775537e84d';
+import {castIds} from './campus-people.js?v=0410d35c98';
+import {reactions,radius,offerLife} from './room-reactions.js?v=0410d35c98';
+import {ease} from './festival-motion.js?v=0410d35c98';
 
 const $=s=>document.querySelector(s);
 const copy={

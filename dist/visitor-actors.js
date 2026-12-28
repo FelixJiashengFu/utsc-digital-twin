@@ -1,9 +1,9 @@
 // Visitors share immutable mesh data, never an actor with the guide or another player.
 import * as THREE from 'three';
 
-import {avatarIds} from './campus-people.js?v=775537e84d';
-import {socialRig} from './social-rig.js?v=775537e84d';
-import {createWearables} from './wearables.js?v=775537e84d';
+import {avatarIds} from './campus-people.js?v=0410d35c98';
+import {socialRig} from './social-rig.js?v=0410d35c98';
+import {createWearables} from './wearables.js?v=0410d35c98';
 const rigs = new Set(avatarIds);
 const templates = new Map();
 const fallback = '#187ea0';
@@ -119,8 +119,8 @@ function addCap(body,id) {
 }
 
 async function loadTemplate(id) {
-  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=775537e84d');
-  const { scene:body, animations } = await new GLTFLoader().loadAsync('guides/' + id + '.glb' + '?v=775537e84d');
+  const { GLTFLoader } = await import('./vendor/GLTFLoader.js?v=0410d35c98');
+  const { scene:body, animations } = await new GLTFLoader().loadAsync('guides/' + id + '.glb' + '?v=0410d35c98');
   body.traverse(o => {
     if (!o.isMesh) return;
     o.frustumCulled = false;

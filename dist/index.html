@@ -7,14 +7,15 @@
 <meta name="description" content="A 3D digital twin of the University of Toronto Scarborough campus (October 2026): lidar terrain, every building, live sun and weather. English / 中文.">
 <meta name="theme-color" content="#0f1726">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1726'/%3E%3Cpath d='M12 44 L24 30 L34 38 L46 22 L52 28 L52 48 L12 48Z' fill='%236cb6ff'/%3E%3Crect x='18' y='18' width='10' height='14' fill='%23f2c14e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=775537e84d">
-<link rel="stylesheet" href="guides.css?v=775537e84d">
-<link rel="stylesheet" href="live.css?v=775537e84d">
-<link rel="stylesheet" href="festival.css?v=775537e84d">
-<link rel="stylesheet" href="live-radar.css?v=775537e84d">
-<link rel="stylesheet" href="trail.css?v=775537e84d">
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js?v=775537e84d" } }</script>
-<script type="module" src="app.js?v=775537e84d"></script>
+<link rel="stylesheet" href="styles.css?v=0410d35c98">
+<link rel="stylesheet" href="guides.css?v=0410d35c98">
+<link rel="stylesheet" href="live.css?v=0410d35c98">
+<link rel="stylesheet" href="festival.css?v=0410d35c98">
+<link rel="stylesheet" href="live-radar.css?v=0410d35c98">
+<link rel="stylesheet" href="trail.css?v=0410d35c98">
+<link rel="stylesheet" href="indoors.css?v=0410d35c98">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js?v=0410d35c98" } }</script>
+<script type="module" src="app.js?v=0410d35c98"></script>
 </head>
 <body data-dock="">
 
@@ -66,6 +67,7 @@
   <div class="seg scopes">
     <button type="button" data-scope="buildings" data-i18n="buildings"></button>
     <button type="button" data-scope="places" data-i18n="places"></button>
+    <button type="button" data-scope="indoors" data-i18n="indoors"></button>
     <button type="button" data-scope="saved"><span aria-hidden="true">☆ </span><span data-i18n="saved"></span></button>
   </div>
   <div class="dir-head"><span><span id="dirTitle"></span> <span id="dirCount" aria-live="polite"></span></span>

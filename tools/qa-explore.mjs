@@ -68,7 +68,7 @@ try {
   });
   check(await get('#dirCount')==='45','campus directory');
   await click('[data-scope=places]');
-  check(await get('#dirCount')==='105','places include services, parks and parking');
+  check(await get('#dirCount')==='104','places include CoCo and consolidate two duplicate food-court pins');
   await search(p,'星巴克');
   check(await get('#card h2')==='Starbucks' && !!await walk(),'walk to a POI');
   await click('.save');

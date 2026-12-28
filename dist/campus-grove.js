@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { decodeLine } from './world.js?v=775537e84d';
+import { decodeLine } from './world.js?v=0410d35c98';
 
 const noise=n=>{
   let h=Math.imul(n,374761393);
@@ -235,8 +235,8 @@ function makeDetail(library,{trees,data,terrain,buildings,fixtures=[],camera,red
 export function createCampusGrove(options){
   let detail,pending,self,active=false;
   async function load(){
-    const {GLTFLoader}=await import('./vendor/GLTFLoader.js?v=775537e84d');
-    const {scene}=await new GLTFLoader().loadAsync('guides/campus-grove.glb'+'?v=775537e84d');
+    const {GLTFLoader}=await import('./vendor/GLTFLoader.js?v=0410d35c98');
+    const {scene}=await new GLTFLoader().loadAsync('guides/campus-grove.glb'+'?v=0410d35c98');
     detail=makeDetail(scene,options);
     if(active && self) detail.update(self);
   }

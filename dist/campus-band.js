@@ -1,7 +1,7 @@
 // The two accompanying musicians share Theo's continuous two-beat-per-second
 // clock. Derive everything from that clock so seeking or waking a tab is safe.
 import * as THREE from 'three';
-import {festivalGround, festivalSite} from './festival-site.js?v=775537e84d';
+import {festivalGround, festivalSite} from './festival-site.js?v=0410d35c98';
 
 const {PI,sin,cos,sqrt} = Math, tau=PI*2;
 const v=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -82,8 +82,8 @@ function pianist(part,arm,side) {
 }
 
 export async function addCampusBand({scene,terrain,redraw}) {
-  const {GLTFLoader}=await import('./vendor/GLTFLoader.js?v=775537e84d');
-  const {scene:group}=await new GLTFLoader().loadAsync('guides/campus-band.glb'+'?v=775537e84d');
+  const {GLTFLoader}=await import('./vendor/GLTFLoader.js?v=0410d35c98');
+  const {scene:group}=await new GLTFLoader().loadAsync('guides/campus-band.glb'+'?v=0410d35c98');
   const {x,y,lift}=festivalSite.stage;
   group.name='Campus band';
   group.position.set(x,festivalGround(terrain,x,y)+lift,-y);

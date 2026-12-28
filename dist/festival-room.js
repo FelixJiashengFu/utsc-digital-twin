@@ -1,9 +1,9 @@
 // Authoritative, ephemeral event reservations. The only durable copy is the
 // participant's own hibernating socket attachment. No payment or AI endpoint.
 import {activityPose, allOrders, coffeeSlot, capacity, drinks, kinds, poses, photoShift,
-  residentAt, releasePoint, musicBeat, raceStats, surgeDuration, surgeSpeed,assignRunSlot} from './festival-motion.js?v=775537e84d';
-import {castIds} from './campus-people.js?v=775537e84d';
-import {hostById} from './festival-people.js?v=775537e84d';
+  residentAt, releasePoint, musicBeat, raceStats, surgeDuration, surgeSpeed,assignRunSlot} from './festival-motion.js?v=0410d35c98';
+import {castIds} from './campus-people.js?v=0410d35c98';
+import {hostById} from './festival-people.js?v=0410d35c98';
 
 export function festivalRoom({now,life,trips,players,broadcast}) {
   const roster=new Map();

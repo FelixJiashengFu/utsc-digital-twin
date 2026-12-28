@@ -1,4 +1,4 @@
-import {castIds} from './campus-people.js?v=775537e84d';
+import {castIds} from './campus-people.js?v=0410d35c98';
 
 export const reactions=['heart','bow','cheer','dance','clap'];
 export const radius=4.5;

@@ -27,6 +27,7 @@ export const guides = [
 ];
 
 const aliases = [
+  [/\b(coco|bubble tea|milk tea|boba)\b|奶茶|都可/i, 'CoCo Fresh Tea & Juice'],
   [/\b(librar(y|ies)|study|studying)\b|图书馆|自习/i, 'library'],
   [/\b(bus loop|bus stop|transit)\b|公交总站|公交站/i, 'bus'],
   [/\bstudent cent(er|re)\b|学生中心/i, 'SL'],
@@ -83,6 +84,11 @@ export function guideContext({guide, question, places, data, state, walkTo, dura
     const b = p.kind === 'campus' && data.info[p.info];
     const trip = walkTo(p);
     const parts = [label(p)];
+    if(p.room) {
+      parts.push(p.tag[lang]);
+      parts.push(p.room==='atrium' ? (zh?'在体育馆南中庭。':'In the south atrium of the sports centre.') :
+        (zh?'在体育馆西边的商业广场。':'In the plaza west of the sports centre.'));
+    }
     if (!remote || !manualOrGPS) {
       if (trip) parts.push(zh ? '从' + origin + '步行约 ' + duration(trip.time) + '（' + distance(trip.dist) + '）'
         : 'About ' + duration(trip.time) + ' on foot from ' + origin + ' (' + distance(trip.dist) + ')');
