@@ -1,11 +1,11 @@
-import { createRoam } from './guide-roam.js?v=775537e84d';
-import { outdoorNet, escortPath, sampleWalk, walkSurface } from './escort-path.js?v=775537e84d';
-import { guideView, makeSigns } from './guide-view.js?v=775537e84d';
-import { groupChat } from './guide-social.js?v=775537e84d';
-import { guideAsset } from './guide-actors.js?v=775537e84d';
-import { words } from './guide-copy.js?v=775537e84d';
-import { ROAD_STYLE } from './world.js?v=775537e84d';
-import { outingVoices } from './guide-voices.js?v=775537e84d';
+import { createRoam } from './guide-roam.js?v=0410d35c98';
+import { outdoorNet, escortPath, sampleWalk, walkSurface } from './escort-path.js?v=0410d35c98';
+import { guideView, makeSigns } from './guide-view.js?v=0410d35c98';
+import { groupChat } from './guide-social.js?v=0410d35c98';
+import { guideAsset } from './guide-actors.js?v=0410d35c98';
+import { words } from './guide-copy.js?v=0410d35c98';
+import { ROAD_STYLE } from './world.js?v=0410d35c98';
+import { outingVoices } from './guide-voices.js?v=0410d35c98';
 
 const $ = selector => document.querySelector(selector);
 function setText(el, value) {

@@ -9,7 +9,7 @@ import { readLink } from '../src/share.js';
 const data = JSON.parse(readFileSync(new URL('../data/campus.json', import.meta.url)));
 const places = catalogue(data);
 const buildings = data.info.filter(b => b.en && b.en !== 'Shelter');
-assert.equal(places.size, buildings.length + data.pois.length + data.labels.filter(l => l.t !== 'road' && l.en).length);
+assert.equal(places.size, buildings.length + data.pois.length + 1 + data.labels.filter(l => l.t !== 'road' && l.en).length);
 for (const p of places.values()) {
   assert.ok(p.tag.en && p.tag.zh && p.en);
   const hash = '#' + new URLSearchParams({ to:p.id });

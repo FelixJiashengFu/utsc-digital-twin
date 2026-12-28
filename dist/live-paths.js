@@ -1,8 +1,8 @@
 // Pure, deterministic trip clock shared by the room server and the browser.
 // No map downloads, mutable cursors or wall-clock reads are needed to replay it.
-import { vertices, rows, loops, stampTrail } from './live-trails.js?v=775537e84d';
-import { stampTour,stampStops } from './trail-book.js?v=775537e84d';
-import { sampleWalk } from './escort-path.js?v=775537e84d';
+import { vertices, rows, loops, stampTrail } from './live-trails.js?v=0410d35c98';
+import { stampTour,stampStops } from './trail-book.js?v=0410d35c98';
+import { sampleWalk } from './escort-path.js?v=0410d35c98';
 
 const speed=1.72, gather=6, dwell=12;
 const homes = new Map([

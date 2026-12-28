@@ -1,7 +1,7 @@
-import {events,festWords,symbol} from './festival-copy.js?v=775537e84d';
-import {capacity,drinks} from './festival-motion.js?v=775537e84d';
-import {liveCast} from './campus-people.js?v=775537e84d';
-import {guideAsset} from './guide-actors.js?v=775537e84d';
+import {events,festWords,symbol} from './festival-copy.js?v=0410d35c98';
+import {capacity,drinks} from './festival-motion.js?v=0410d35c98';
+import {liveCast} from './campus-people.js?v=0410d35c98';
+import {guideAsset} from './guide-actors.js?v=0410d35c98';
 
 const $=s=>document.querySelector(s);
 const rows=['concert','coffee','bench','run','photo'];

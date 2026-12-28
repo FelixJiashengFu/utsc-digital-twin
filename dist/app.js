@@ -1,21 +1,24 @@
 // UTSC digital twin: loads the processed campus data, builds the scene and wires up the interface.
 import * as THREE from 'three';
-import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=775537e84d';
-import { TwinControls } from './controls.js?v=775537e84d';
-import { SkySystem, sunPosition, sunTimes } from './sky.js?v=775537e84d';
-import { LabelLayer } from './labels.js?v=775537e84d';
-import { STR, fmt } from './i18n.js?v=775537e84d';
-import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=775537e84d';
-import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=775537e84d';
-import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=775537e84d';
-import { catalogue, createDirectory } from './directory.js?v=775537e84d';
-import { bindProfile } from './profile.js?v=775537e84d';
-import { readLink, shareLink } from './share.js?v=775537e84d';
-import { campusGuides } from './guides.js?v=775537e84d';
-import { liveCampus } from './live.js?v=775537e84d';
-import { addCampusFurniture, furnitureColliders } from './furniture.js?v=775537e84d';
-import { streetView } from './street-view.js?v=775537e84d';
-import { addCommons } from './commons.js?v=775537e84d';
+import { DATUM, Terrain, buildTerrainMeshes, paintGround, buildRoads, buildWater, buildBuildings, buildTrees, buildOutline, buildStreetLights } from './world.js?v=0410d35c98';
+import { TwinControls } from './controls.js?v=0410d35c98';
+import { SkySystem, sunPosition, sunTimes } from './sky.js?v=0410d35c98';
+import { LabelLayer } from './labels.js?v=0410d35c98';
+import { STR, fmt } from './i18n.js?v=0410d35c98';
+import { WalkNet, walkSeconds, STEPS, INDOOR } from './routing.js?v=0410d35c98';
+import { ribbon, buildIsoMesh, ISO_RAMP } from './walk.js?v=0410d35c98';
+import { terrainMaterial, reliefRamp, overview, frameSubject, routeView } from './atlas.js?v=0410d35c98';
+import { catalogue, createDirectory } from './directory.js?v=0410d35c98';
+import { bindProfile } from './profile.js?v=0410d35c98';
+import { readLink, shareLink } from './share.js?v=0410d35c98';
+import { campusGuides } from './guides.js?v=0410d35c98';
+import { liveCampus } from './live.js?v=0410d35c98';
+import { addCampusFurniture, furnitureColliders } from './furniture.js?v=0410d35c98';
+import { streetView } from './street-view.js?v=0410d35c98';
+import { addCommons } from './commons.js?v=0410d35c98';
+import { byId, frontage, isShop, placeFor, plazaFootprint, roomsFor, venuePois } from './venues.js?v=0410d35c98';
+import { mapShopfronts } from './indoor-plaza.js?v=0410d35c98';
+import { indoorVisits } from './indoors.js?v=0410d35c98';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -109,7 +112,7 @@ let data, T, B, trees, roads, water, lamps, outline, controls, sky, labels, rend
 let relief, drawOverview, directory, places, profilePoint, guides, live;
 let net, iso, routeGroup = null, routeWidth = 0;
 let needsRender = true;
-let streetFurniture, loadFurniture, clearView;
+let streetFurniture, loadFurniture, clearView, storefronts, visits;
 const canvas = $('#scene');
 const tiltBtn = $('#tiltBtn');
 
@@ -181,7 +184,7 @@ async function main() {
   });
   places = catalogue(data);
   directory = createDirectory({ data, state, places, esc, message: toast, expand: expandDirectory,
-    choose, duration: (p) => cachedWalk(p)?.time ?? Infinity });
+    choose, enter:id=>visits.open(id), duration: (p) => cachedWalk(p)?.time ?? Infinity });
   setupLabels();
   setupWalk();
   setupUI();
@@ -220,6 +223,30 @@ async function main() {
   guides = campusGuides({...activities,openEvent:(kind,friend)=>live?.openEvent(kind,friend)});
   live = liveCampus({...activities,canvas,renderer,map:guides.map,privateChat:guides.privateChat,
     closePrivate:guides.close,fixtures:furnitureColliders,updateSun,updateSeason,tick});
+  visits=indoorVisits({state,renderer,weak,changeLang:activities.changeLang,
+    beforeOpen() {
+      activities.beforeOpen();
+      controls.enabled=false;
+    },
+    afterClose(v) {
+      controls.enabled=true;
+      needsRender=true;
+      if (!v) return;
+      if (params.has('room')) {
+        params.delete('room');
+        const url=new URL(location.href);
+        url.searchParams.delete('room');
+        url.searchParams.set('lang',state.lang);
+        history.replaceState(null,'',url);
+      }
+      if (roomsFor(state.sel,data).includes(v) && v.id!=='plaza' && state.sel?.kind!=='ctx') return;
+      if (v.id==='plaza') {
+        const rec=B.recs.find(plazaFootprint);
+        if (rec) {choose({kind:'ctx',rec}); return;}
+      }
+      choose(placeFor(v,places));
+    }
+  });
   // Keep the initial aerial map light. Load the detailed street furniture
   // on the first close-up, including walks and multiplayer visits.
   loadFurniture=()=>{
@@ -251,12 +278,17 @@ async function main() {
   controls.flyTo(homeView(), 1.8);
   requestAnimationFrame(frame);
   // handle for debugging from the console and for the automated browser checks in tools/qa.mjs
-  window.twin = { state, controls, data, B, T, camera, renderer, scene, select, setYear, applyMode, castRay, net, setStart, walkTo, frames: 0 };
+  window.twin = { state, controls, data, B, T, camera, renderer, scene, select, setYear, applyMode, castRay, net, setStart, walkTo, visits, frames: 0 };
   loadEl.classList.add('done');
   setTimeout(() => loadEl.remove(), 900);
   if (location.hash.length > 1) restoreLink();
   addEventListener('hashchange', restoreLink);
   if (params.has('join')) live.invitation(params.get('join'));
+  else if (byId.has(params.get('room'))) {
+    const v=byId.get(params.get('room'));
+    choose(placeFor(v,places));
+    visits.open(v.id);
+  }
   else guides.launch(params);
 }
 
@@ -453,15 +485,17 @@ function setupLabels() {
       html: (lang) => esc((lang === 'zh' && L.zh) || L.en),
     });
   }
-  for (const p of data.pois) {
-    const place = places.get([p.t,p.x,p.y].join('~'));
+  for (const p of venuePois(data)) {
+    if(p.duplicate) continue;
+    const place = places.get(p.key || [p.t,p.x,p.y].join('~'));
+    const height = isShop(p.room) ? T.height(p.x,p.y)+2.25 : p.h;
     labels.add({
       onClick: () => choose(place),
       kind: 'poi', anchor: 'bottom',
-      pos: new THREE.Vector3(p.x, p.h - DATUM + 2.5, -p.y),
-      pri: p.t === 'bus' ? 500 : 80,
-      maxD: p.t === 'bus' ? 1300 : 480,
-      html: (lang) => `<i class="pi pi-${p.t}"></i><span class="nm">${esc(p.n || STR[lang].poi[p.t] || '')}</span>`,
+      pos: new THREE.Vector3(p.x, height - DATUM + 2.5, -p.y),
+      pri: p.room==='coco' ? 920 : p.t === 'bus' ? 500 : p.room ? 330 : 80,
+      maxD: p.room==='coco' ? 1120 : p.t === 'bus' ? 1300 : 480,
+      html: (lang) => `<i class="pi pi-${p.t}"></i><span class="nm">${esc((lang==='zh'&&p.zh) || p.n || STR[lang].poi[p.t] || '')}</span>`,
     });
   }
   labels.setLang(state.lang);
@@ -511,6 +545,12 @@ function choose(sel) {
 function flyToSelection(sel) {
   if (sel.kind === 'campus') {
     controls.flyTo(frameSubject(viewFor(data.info[sel.info]), camera, visibleBox()));
+  } else if (isShop(sel.room) || (sel.kind==='ctx' && plazaFootprint(sel.rec))) {
+    const individual=isShop(sel.room);
+    const {x,y,yaw}=individual?frontage(byId.get(sel.room)):{x:-730,y:572,yaw:.35};
+    const target=new THREE.Vector3(x,T.worldY(x,-y)+2.2,-y);
+    const dist=individual?(narrow()?40:30):92;
+    controls.flyTo(frameSubject({target,dist,pitch:individual ? .29 : .58,yaw:-yaw},camera,visibleBox()));
   } else {
     const [x,y] = sel.kind === 'point' ? [sel.x,sel.y] : sel.rec.outer[0];
     controls.flyTo(frameSubject({target:new THREE.Vector3(x, T.worldY(x,-y), -y), dist: 330, pitch: .89, yaw:controls.yaw}, camera, visibleBox()));
@@ -611,7 +651,7 @@ function renderCard() {
     html = `
       <div class="card-head"><div class="chips"><span class="chip ctx">${esc(s.ctxTitle)}</span></div>
         <button class="icon-btn card-close" type="button" aria-label="${esc(s.close)}" title="${esc(s.close)}">×</button></div>
-      <h2>${esc(b.n || s.ctx[type] || s.ctx.other)}</h2>
+      <h2>${esc(plazaFootprint(rec) ? byId.get('plaza')[state.lang] : b.n || s.ctx[type] || s.ctx.other)}</h2>
       ${b.n ? `<p class="alt">${esc(s.ctx[type] || '')}</p>` : ''}
       ${walkBlock()}
       <dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`;
@@ -625,6 +665,24 @@ function renderCard() {
       ${walkBlock()}`;
   }
   card.innerHTML = html;
+  const rooms=roomsFor(sel,data);
+  if (rooms.length) {
+    const bar=document.createElement('div');
+    bar.className='room-buttons';
+    const zh=state.lang==='zh';
+    for (const v of rooms) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='btn';
+      button.dataset.enter=v.id;
+      const title=v.id==='plaza' ? (zh?'逛商业广场':'Walk the plaza') :
+        isShop(v.id) && sel.room ? (zh?'进入店内':'Enter shop') : v[state.lang];
+      button.textContent=title+' ↗';
+      button.onclick=()=>visits.open(v.id,null,sel.room==='atrium'?sel.en:null);
+      bar.appendChild(button);
+    }
+    $('.walk-block',card).before(bar);
+  }
   guides?.card($('.walk-block',card),sel);
   if (places.has(sel.id)) {
     const saved = directory.saved.has(sel.id);
@@ -1202,6 +1260,7 @@ function focusMap(on) {
   needsRender = true;
 }
 function restoreLink() {
+  visits?.close(false);
   live?.leave();
   guides?.close();
   const hash = location.hash;
@@ -1452,6 +1511,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  if (visits.update(dt)) return;
   const online = live.active();
   const outing = online || guides.active();
   if (loadFurniture && (outing || controls.dist<155)) loadFurniture();
@@ -1465,6 +1525,13 @@ function frame(now) {
   }
   const actorChanged = online ? live.update(now,dt) : guides.update(now, dt);
   if (moved || needsRender || outing) {
+    const nearPlaza=state.layers.context && state.mode==='real' && !state.timeline &&
+      Math.hypot(camera.position.x+730,camera.position.z+572)<320;
+    if(nearPlaza && !storefronts) {
+      storefronts=mapShopfronts(T);
+      scene.add(storefronts);
+    }
+    if(storefronts) storefronts.visible=nearPlaza;
     if (streetFurniture?.visible) clearView(camera.position,controls.target,controls.dist<32);
     needsRender = false;
     kinds.poi = state.layers.pois;

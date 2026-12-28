@@ -8,6 +8,27 @@ with local three.js assets. Campus geometry is a snapshot from **October 2026**.
 
 ![Autumn view of the campus with the bilingual directory, walking tools, overview and timeline](preview.png)
 
+## Go inside · 室内漫游
+
+[**CoCo 都可奶茶**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&room=coco) ·
+[**Walk the plaza**](https://felixjiashengfu.github.io/utsc-digital-twin/?room=plaza) ·
+[**体育馆南中庭**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&room=atrium) ·
+[**Pool deck**](https://felixjiashengfu.github.io/utsc-digital-twin/?room=pool) ·
+[**化学实验室**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh&room=lab)
+
+Open **Indoors** in the directory to walk through 14 interiors and the plaza at 790 Military Trail.
+Tap a storefront, pick a virtual drink from the menu above the CoCo counter, then visit the sports centre.
+Use **WASD** or the touch joystick to walk. Drag to look around. Choose **Map** to see the walking route.
+
+打开目录的「室内」就能进入 14 个室内场景和 790 Military Trail 商业广场。
+在广场点店面进店，点 CoCo 柜台上方的菜单选一杯虚拟饮品，再去体育馆看看。
+用 **WASD** 或手机摇杆移动，拖动环视，点「地图」查看步行路线。
+
+These single-player scenes use illustrative layouts and menus. The map estimates walks to the venues.
+室内为单人体验。房间布局、店门具体位置及菜单均为示意。[Places, controls and sources · 地点、操作与来源](docs/indoors.md)
+
+![The counter and illustrated menu at CoCo · 都可奶茶店的柜台和饮品菜单](docs/indoor-coco.png)
+
 ## Walk together · 多人校园
 
 [**Join the public campus**](https://felixjiashengfu.github.io/utsc-digital-twin/?join=campus) ·
@@ -162,7 +183,7 @@ For installed Ollama models, run `npm run serve:ollama` with Node 20+ or double-
 
 | Tool | How to use it |
 | --- | --- |
-| Find a place | Search across 45 named building records, 79 services and stops, and 26 parks, parking areas and other landmarks. Exact building codes come first. Search by name, category or address in either interface. |
+| Find a place | Search across 45 named building records, 78 services and stops, and 26 parks, parking areas and other landmarks. Exact building codes come first. Search by name, category or address in either interface. |
 | Plan between classes | Choose **Nearest first** to rank by walking time. Use **Set start** and pick a search result or map label. **Walk-time map** updates with the origin, pace and stair filter. |
 | Save and share | Star a place to store it on this device. **Share** creates a link with the camera, layers, time, language, destination and walking settings. Manually chosen pins are included. GPS origins and the associated camera position are omitted. Saved places stay local. |
 | Read the terrain | **Relief** hides the tree canopy and draws contours every 5 m. Hover to read the ground elevation. Return to another view to restore the previous tree setting. |

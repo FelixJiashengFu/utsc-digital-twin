@@ -1,4 +1,4 @@
-import {loop} from './festival-motion.js?v=775537e84d';
+import {loop} from './festival-motion.js?v=0410d35c98';
 const metres=Math.round(loop.length);
 export const events={
   coffee:{host:'lina',en:['Coffee cart','Order a drink','Maple, ice and cocoa','Lina makes your drink at the counter. Keep your cup as you explore or take it to a bench. Virtual drinks are free.'],

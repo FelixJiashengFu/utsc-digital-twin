@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import {addFestivalSet} from './festival-set.js?v=775537e84d';
-import {festivalGround,festivalPhotoBase,festivalSite as site} from './festival-site.js?v=775537e84d';
-import {streetView} from './street-view.js?v=775537e84d';
-import {provideDrinkModels} from './social-rig.js?v=775537e84d';
-import {addCampusBand} from './campus-band.js?v=775537e84d';
-import {loop,clamp} from './festival-motion.js?v=775537e84d';
+import {addFestivalSet} from './festival-set.js?v=0410d35c98';
+import {festivalGround,festivalPhotoBase,festivalSite as site} from './festival-site.js?v=0410d35c98';
+import {streetView} from './street-view.js?v=0410d35c98';
+import {provideDrinkModels} from './social-rig.js?v=0410d35c98';
+import {addCampusBand} from './campus-band.js?v=0410d35c98';
+import {loop,clamp} from './festival-motion.js?v=0410d35c98';
 
 const palette=[0xff858c,0x54efdd,0xffd369,0x91acff,0xfba0e4];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');

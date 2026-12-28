@@ -1,15 +1,15 @@
 // One ephemeral room for a Node WebSocket server or a hibernating Durable Object.
 // Identity is a server-issued connection ID. Display profiles are self-reported.
-import { expeditions, guidesOnline } from './live-expeditions.js?v=775537e84d';
-import { guideAnswer } from './live-dialogue.js?v=775537e84d';
-import { campusLife } from './campus-life.js?v=775537e84d';
-import { festivalRoom } from './festival-room.js?v=775537e84d';
-import { wearableOptions } from './wearable-options.js?v=775537e84d';
-import { roomReactions,offerLife } from './room-reactions.js?v=775537e84d';
-import { stampStops,fullBook,canStamp } from './trail-book.js?v=775537e84d';
-import { avatarIds } from './campus-people.js?v=775537e84d';
-import { hostById,hostReply } from './festival-people.js?v=775537e84d';
-import { activityReply } from './campus-conversation.js?v=775537e84d';
+import { expeditions, guidesOnline } from './live-expeditions.js?v=0410d35c98';
+import { guideAnswer } from './live-dialogue.js?v=0410d35c98';
+import { campusLife } from './campus-life.js?v=0410d35c98';
+import { festivalRoom } from './festival-room.js?v=0410d35c98';
+import { wearableOptions } from './wearable-options.js?v=0410d35c98';
+import { roomReactions,offerLife } from './room-reactions.js?v=0410d35c98';
+import { stampStops,fullBook,canStamp } from './trail-book.js?v=0410d35c98';
+import { avatarIds } from './campus-people.js?v=0410d35c98';
+import { hostById,hostReply } from './festival-people.js?v=0410d35c98';
+import { activityReply } from './campus-conversation.js?v=0410d35c98';
 export const LIVE_LIMIT = 20;
 export const LIVE_COLORS = Object.freeze(['#58dcc7','#ffbb62','#a595f9','#62baff','#fa8094','#a8d46f']);
 const avatars = avatarIds;
