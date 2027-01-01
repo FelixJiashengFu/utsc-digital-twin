@@ -2,6 +2,8 @@
 
 [**Explore in English**](https://felixjiashengfu.github.io/utsc-digital-twin/) · [**中文地图**](https://felixjiashengfu.github.io/utsc-digital-twin/?lang=zh) · [**Highland Creek relief**](https://felixjiashengfu.github.io/utsc-digital-twin/#lang=en&mode=relief&year=2026&date=2026-10-20&time=840) · [**去环境科学与化学楼**](https://felixjiashengfu.github.io/utsc-digital-twin/#lang=zh&mode=relief&year=2026&to=w660307913&fit=1&avoid=1&date=2026-10-20&time=840)
 
+<a href="https://github.com/FelixJiashengFu/utsc-digital-twin#start-of-content" title="Open the repository and select Star at the top right"><img src=".github/star.svg" width="192" height="36" alt="Star on GitHub · utsc-digital-twin"></a>
+
 Explore the University of Toronto Scarborough in 3D, find a place between classes, or see how
 far the ground drops from the main campus to Highland Creek. The map runs in the browser
 with local three.js assets. Campus geometry is a snapshot from **October 2026**.

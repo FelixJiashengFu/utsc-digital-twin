@@ -1,9 +1,9 @@
-import { decodeLine } from './world.js?v=0410d35c98';
-import { escortPath } from './escort-path.js?v=0410d35c98';
-import { festivalSite, festivalApron, festivalEdges } from './festival-site.js?v=0410d35c98';
-import { guideAsset } from './guide-actors.js?v=0410d35c98';
-import { stampStops } from './trail-book.js?v=0410d35c98';
-import { stamps } from './stamp-art.js?v=0410d35c98';
+import { decodeLine } from './world.js?v=4e51c3abaf';
+import { escortPath } from './escort-path.js?v=4e51c3abaf';
+import { festivalSite, festivalApron, festivalEdges } from './festival-site.js?v=4e51c3abaf';
+import { guideAsset } from './guide-actors.js?v=4e51c3abaf';
+import { stampStops } from './trail-book.js?v=4e51c3abaf';
+import { stamps } from './stamp-art.js?v=4e51c3abaf';
 
 const symbols={
   map:'m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16M15 5v16',

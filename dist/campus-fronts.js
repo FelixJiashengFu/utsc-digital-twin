@@ -75,8 +75,8 @@ function cluster(code,rows,assets) {
 }
 
 export async function addCampusFronts({buildings,data,terrain,redraw}) {
-  const {GLTFLoader}=await import('./vendor/GLTFLoader.js?v=0410d35c98');
-  const {scene:assets}=await new GLTFLoader().loadAsync('guides/campus-fronts.glb'+'?v=0410d35c98');
+  const {GLTFLoader}=await import('./vendor/GLTFLoader.js?v=4e51c3abaf');
+  const {scene:assets}=await new GLTFLoader().loadAsync('guides/campus-fronts.glb'+'?v=4e51c3abaf');
   // Give the warm glass, white lettering and lit wall sconces a soft glow
   // after sunset without adding lights to the main scene.
   assets.getObjectByName('Portico').material.onBeforeCompile=shader=>{

@@ -1,7 +1,7 @@
 // The room owns the clock and roster. Clients sample the same mapped trail
 // between events, even if a browser was sleeping or joined after departure.
-import { makeTrip } from './live-paths.js?v=0410d35c98';
-import { castIds } from './campus-people.js?v=0410d35c98';
+import { makeTrip } from './live-paths.js?v=4e51c3abaf';
+import { castIds } from './campus-people.js?v=4e51c3abaf';
 
 export const guidesOnline = castIds;
 export const elapsed = (walk,now) => Math.max(0,(now-walk.start)/1000);

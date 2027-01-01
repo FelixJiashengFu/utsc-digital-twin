@@ -1,7 +1,7 @@
 // All clients sample these places in campus metres and use the room clock.
 // No per-frame pose packets, inferred identities or external game services.
-import {sampleWalk} from './escort-path.js?v=0410d35c98';
-import {festivalSite as site} from './festival-site.js?v=0410d35c98';
+import {sampleWalk} from './escort-path.js?v=4e51c3abaf';
+import {festivalSite as site} from './festival-site.js?v=4e51c3abaf';
 
 export const kinds=['bench','coffee','concert','run','photo'];
 export const drinks=['maple','ice','cocoa'];

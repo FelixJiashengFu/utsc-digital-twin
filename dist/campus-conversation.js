@@ -1,5 +1,5 @@
-import {hostById,hostReply} from './festival-people.js?v=0410d35c98';
-import {stampTour,stampStops} from './trail-book.js?v=0410d35c98';
+import {hostById,hostReply} from './festival-people.js?v=4e51c3abaf';
+import {stampTour,stampStops} from './trail-book.js?v=4e51c3abaf';
 
 // Local answers describe activities in this digital campus only. An action
 // opens a preview. No invitation, booking or room change happens in chat.

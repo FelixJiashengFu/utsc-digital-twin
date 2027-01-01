@@ -1,4 +1,4 @@
-import {trailSites} from './trail-site.js?v=0410d35c98';
+import {trailSites} from './trail-site.js?v=4e51c3abaf';
 
 // The four marks are ephemeral room state. No profile storage or location
 // history. The browser can request a stamp, only the room can award one.

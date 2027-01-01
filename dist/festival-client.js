@@ -1,13 +1,13 @@
-import {hosts,hostById} from './festival-people.js?v=0410d35c98';
-import {festivalSite as site,festivalGround} from './festival-site.js?v=0410d35c98';
-import {activityPose,residentAt,allOrders,scheduledOrder,drinks,loop,musicBeat,raceStats,sipLevel,clamp,capacity,photoShift} from './festival-motion.js?v=0410d35c98';
-import {activityCamera,photograph} from './festival-camera.js?v=0410d35c98';
-import {festivalWorld} from './festival-world.js?v=0410d35c98';
-import {festivalAudio} from './festival-audio.js?v=0410d35c98';
-import {scoreBoard} from './festival-scores.js?v=0410d35c98';
-import {seasonScenes} from './campus-seasons.js?v=0410d35c98';
-import {events,festWords,symbol} from './festival-copy.js?v=0410d35c98';
-import {eventPanel} from './festival-panel.js?v=0410d35c98';
+import {hosts,hostById} from './festival-people.js?v=4e51c3abaf';
+import {festivalSite as site,festivalGround} from './festival-site.js?v=4e51c3abaf';
+import {activityPose,residentAt,allOrders,scheduledOrder,drinks,loop,musicBeat,raceStats,sipLevel,clamp,capacity,photoShift} from './festival-motion.js?v=4e51c3abaf';
+import {activityCamera,photograph} from './festival-camera.js?v=4e51c3abaf';
+import {festivalWorld} from './festival-world.js?v=4e51c3abaf';
+import {festivalAudio} from './festival-audio.js?v=4e51c3abaf';
+import {scoreBoard} from './festival-scores.js?v=4e51c3abaf';
+import {seasonScenes} from './campus-seasons.js?v=4e51c3abaf';
+import {events,festWords,symbol} from './festival-copy.js?v=4e51c3abaf';
+import {eventPanel} from './festival-panel.js?v=4e51c3abaf';
 
 const $=s=>document.querySelector(s);
 const seconds=(n,lang)=>n.toFixed(1)+(lang==='zh'?' 秒':' s');

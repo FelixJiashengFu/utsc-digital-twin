@@ -1,7 +1,7 @@
 // Optional, local scenery. The room clock and every other visitor's lighting
 // stay independent. Never report these decorative presets as observed weather.
 import * as T from 'three';
-import {guideAsset} from './guide-actors.js?v=0410d35c98';
+import {guideAsset} from './guide-actors.js?v=4e51c3abaf';
 const presets=[
   {key:'spring',m:4,d:7,t:825,cn:'春日花瓣',en:'Spring petals',tint:0xffbad1},
   {key:'summer',m:6,d:14,t:1302,cn:'夏夜萤火',en:'Summer fireflies',tint:0xc9ff78},

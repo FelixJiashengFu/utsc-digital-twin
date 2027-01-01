@@ -1,5 +1,5 @@
-import {loop,raceStats} from './festival-motion.js?v=0410d35c98';
-import {guideAsset} from './guide-actors.js?v=0410d35c98';
+import {loop,raceStats} from './festival-motion.js?v=4e51c3abaf';
+import {guideAsset} from './guide-actors.js?v=4e51c3abaf';
 const $=s=>document.querySelector(s);
 const scoreCopy={
   zh:{run:'本场欢乐跑',concert:'草坪节拍榜',place:'名次',name:'校友',hits:'合拍',best:'最高连击',

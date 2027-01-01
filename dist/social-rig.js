@@ -1,5 +1,5 @@
-import {createSocialPose} from './social-poses.js?v=0410d35c98';
-import {drinks} from './festival-motion.js?v=0410d35c98';
+import {createSocialPose} from './social-poses.js?v=4e51c3abaf';
+import {drinks} from './festival-motion.js?v=4e51c3abaf';
 
 // One independent overlay per live skeleton. Keep static cup meshes shared
 // across browsers' local characters but never share the object parentage.

@@ -1,12 +1,12 @@
-import { guides, guideContext, findPlaces, placeLabel } from './guidebook.js?v=0410d35c98';
-import { actorFor, guideAsset, mapActors, portraitStage } from './guide-actors.js?v=0410d35c98';
-import { defaultConnection, modelError, modelSettings } from './guide-settings.js?v=0410d35c98';
-import { askModel } from './guide-api.js?v=0410d35c98';
-import { words } from './guide-copy.js?v=0410d35c98';
-import { createOutings } from './guide-outing.js?v=0410d35c98';
-import { allPeople,personById } from './campus-people.js?v=0410d35c98';
-import { activityReply } from './campus-conversation.js?v=0410d35c98';
-import { events } from './festival-copy.js?v=0410d35c98';
+import { guides, guideContext, findPlaces, placeLabel } from './guidebook.js?v=4e51c3abaf';
+import { actorFor, guideAsset, mapActors, portraitStage } from './guide-actors.js?v=4e51c3abaf';
+import { defaultConnection, modelError, modelSettings } from './guide-settings.js?v=4e51c3abaf';
+import { askModel } from './guide-api.js?v=4e51c3abaf';
+import { words } from './guide-copy.js?v=4e51c3abaf';
+import { createOutings } from './guide-outing.js?v=4e51c3abaf';
+import { allPeople,personById } from './campus-people.js?v=4e51c3abaf';
+import { activityReply } from './campus-conversation.js?v=4e51c3abaf';
+import { events } from './festival-copy.js?v=4e51c3abaf';
 
 const $ = selector => document.querySelector(selector);
 function element(tag, cls, text) {

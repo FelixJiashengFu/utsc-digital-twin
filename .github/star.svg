@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="36" viewBox="0 0 192 36" role="img" aria-labelledby="title">
+  <title id="title">Star on GitHub · utsc-digital-twin</title>
+  <rect x=".5" y=".5" width="191" height="35" rx="10" fill="#124840" stroke="#9ddacf" stroke-opacity=".64"/>
+  <path d="M20 9.2 22.8 14.8 29 15.7 24.5 20.1 25.6 26.3 20 23.4 14.4 26.3 15.5 20.1 11 15.7 17.2 14.8Z" fill="#ffda75" stroke="#ffda75" stroke-linejoin="round"/>
+  <text x="94.5" y="23" text-anchor="middle" fill="#fff" font-family="system-ui, -apple-system, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Star on GitHub</text>
+  <path d="M155 9v18" stroke="#9ddacf" stroke-opacity=".4"/>
+  <g transform="translate(164 8) scale(.83)" fill="none" stroke="#9ddacf" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 9 12 3 22 9Z M5 12V18 M10 12V18 M14 12V18 M19 12V18 M2 21H22"/></g>
+</svg>

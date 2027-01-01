@@ -1,7 +1,7 @@
 // Outdoor walks use the same network and timing model as the walking tool.
 // Campus paths sometimes run through opaque 3D footprints even without an
 // indoor tag. Keep their two outside approaches, but never join them through a wall.
-import { WalkNet, INDOOR, TUNNEL, STEPS, ROAD, BRIDGE } from './routing.js?v=0410d35c98';
+import { WalkNet, INDOOR, TUNNEL, STEPS, ROAD, BRIDGE } from './routing.js?v=4e51c3abaf';
 
 const cache = new WeakMap();
 const clearance = .8; // metres, for a life-size walking character

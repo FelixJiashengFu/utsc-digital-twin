@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { modelingKit } from './indoor-kit.js?v=0410d35c98';
-import { shops, frontage } from './venues.js?v=0410d35c98';
+import { modelingKit } from './indoor-kit.js?v=4e51c3abaf';
+import { shops, frontage } from './venues.js?v=4e51c3abaf';
 
 const ink=0x243b48, brass=0xc79757, concrete=0xe8d8ba;
 

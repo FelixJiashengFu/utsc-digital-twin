@@ -1,8 +1,8 @@
 // Shared outdoor choreography. A room's seed changes the order of excursions.
 // Resolve the current outing directly, even after a tab or room slept for days.
-import { homePose } from './live-paths.js?v=0410d35c98';
-import { rows, vertices } from './live-trails.js?v=0410d35c98';
-import { sampleWalk } from './escort-path.js?v=0410d35c98';
+import { homePose } from './live-paths.js?v=4e51c3abaf';
+import { rows, vertices } from './live-trails.js?v=4e51c3abaf';
+import { sampleWalk } from './escort-path.js?v=4e51c3abaf';
 
 const hub=[-14.7,-30.7], chat=12;
 const face=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);

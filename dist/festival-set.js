@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { festivalSite as site, festivalGround, festivalPaving, festivalPhotoBase,
-  festivalApron, festivalEdges } from './festival-site.js?v=0410d35c98';
+  festivalApron, festivalEdges } from './festival-site.js?v=4e51c3abaf';
 
 // Local X runs along the counter. Negative local Y faces the audience.
 function offset(p, across, depth) {
@@ -123,8 +123,8 @@ function paving(terrain,gate) {
 }
 
 export async function addFestivalSet({terrain,redraw}) {
-  const { GLTFLoader }=await import('./vendor/GLTFLoader.js?v=0410d35c98');
-  const {scene:library}=await new GLTFLoader().loadAsync('guides/campus-festival.glb'+'?v=0410d35c98');
+  const { GLTFLoader }=await import('./vendor/GLTFLoader.js?v=4e51c3abaf');
+  const {scene:library}=await new GLTFLoader().loadAsync('guides/campus-festival.glb'+'?v=4e51c3abaf');
   library.updateMatrixWorld(true);
   library.traverse(o=>{
     if(!o.isMesh || o.material.emissive.getHex()) return;

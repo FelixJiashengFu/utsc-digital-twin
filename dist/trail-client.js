@@ -1,8 +1,8 @@
-import {stampTour,stampStops,stamped,stampCount,fullBook,canStamp} from './trail-book.js?v=0410d35c98';
-import {stampIcon,souvenir} from './stamp-art.js?v=0410d35c98';
-import {castIds} from './campus-people.js?v=0410d35c98';
-import {streetView} from './street-view.js?v=0410d35c98';
-import {addTrailSet} from './trail-set.js?v=0410d35c98';
+import {stampTour,stampStops,stamped,stampCount,fullBook,canStamp} from './trail-book.js?v=4e51c3abaf';
+import {stampIcon,souvenir} from './stamp-art.js?v=4e51c3abaf';
+import {castIds} from './campus-people.js?v=4e51c3abaf';
+import {streetView} from './street-view.js?v=4e51c3abaf';
+import {addTrailSet} from './trail-set.js?v=4e51c3abaf';
 
 const $=s=>document.querySelector(s);
 const copy={

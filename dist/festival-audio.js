@@ -1,6 +1,6 @@
 // A short original, generated arrangement in A major at 120 bpm. Schedule
 // against room time rather than advancing an audio loop separately per tab.
-import {BPM} from './festival-motion.js?v=0410d35c98';
+import {BPM} from './festival-motion.js?v=4e51c3abaf';
 const seconds=60/BPM;
 const chords=[
   [45,52,56,61,64], [42,49,52,57,61], [38,45,49,54,57], [40,47,50,56,59],

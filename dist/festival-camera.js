@@ -1,6 +1,6 @@
-import {festivalGround,festivalPhotoBase,festivalSite as site} from './festival-site.js?v=0410d35c98';
-import {photoCamera} from './festival-world.js?v=0410d35c98';
-import {raceStats} from './festival-motion.js?v=0410d35c98';
+import {festivalGround,festivalPhotoBase,festivalSite as site} from './festival-site.js?v=4e51c3abaf';
+import {photoCamera} from './festival-world.js?v=4e51c3abaf';
+import {raceStats} from './festival-motion.js?v=4e51c3abaf';
 
 // The controls still own the camera. These are the initial views to orbit,
 // not fixed cut-scenes. Follow a runner with a short look-ahead into turns.

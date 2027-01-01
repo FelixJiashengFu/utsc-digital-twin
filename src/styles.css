@@ -547,3 +547,8 @@ button.lbl.on { pointer-events: auto; }
 }
 .focus-map :is(.topbar,.dir,#labels,.card,.hint,#pins,#walkbar,.legend,#dock,#tip,#inset,#presets,.mapctl .icon-btn:not(#focusBtn)) { display:none; }
 body.focus-map .mapctl { display:flex; top:12px; right:12px; left:auto; bottom:auto; }
+.top-right .campus-star { color: #ffdb81; background: #ffffff09; border-color: transparent; border-radius: 8px; box-shadow: none; text-decoration: none; flex: none; }
+.top-right .campus-star:hover { background: #ffffff20; }
+@media (max-width: 460px) {
+  .top-right .campus-star { display: none; }
+}

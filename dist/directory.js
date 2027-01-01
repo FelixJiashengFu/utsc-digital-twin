@@ -1,5 +1,5 @@
-import { STR, fmt } from './i18n.js?v=0410d35c98';
-import { address, byId, campusRooms, placeFor, venuePois, venues } from './venues.js?v=0410d35c98';
+import { STR, fmt } from './i18n.js?v=4e51c3abaf';
+import { address, byId, campusRooms, placeFor, venuePois, venues } from './venues.js?v=4e51c3abaf';
 
 const categories = ['teach', 'library', 'student', 'health', 'res', 'sport', 'heritage', 'ops', 'partner'];
 const fold = s => s.normalize('NFKD').toLowerCase().replace(/[\p{M}'’]/gu, '').trim();

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { trailSites } from './trail-site.js?v=0410d35c98';
+import { trailSites } from './trail-site.js?v=4e51c3abaf';
 
 // Collision capsules are measured along local X, except the two flanking
 // beds of the maple arbour. The opening stays clear for group portraits.
@@ -64,8 +64,8 @@ function orrery(library,near,anchor) {
 }
 
 export async function addTrailSet({terrain,redraw}) {
-  const {GLTFLoader}=await import('./vendor/GLTFLoader.js?v=0410d35c98');
-  const library=(await new GLTFLoader().loadAsync('guides/campus-trail.glb'+'?v=0410d35c98')).scene;
+  const {GLTFLoader}=await import('./vendor/GLTFLoader.js?v=4e51c3abaf');
+  const library=(await new GLTFLoader().loadAsync('guides/campus-trail.glb'+'?v=4e51c3abaf')).scene;
   const group=new THREE.Group(), colliders=[], occluders=[];
   group.name='Virtual campus stamp trail';
   group.userData={colliders,occluders};

@@ -1,9 +1,9 @@
 // Multiplayer locomotion. Network coordinates are east/north in metres.
 // A character faces +Z at yaw 0; the camera looks along -Z at yaw 0.
 import * as THREE from 'three';
-import { escortPath, sampleWalk, walkSurface } from './escort-path.js?v=0410d35c98';
-import { ROAD_STYLE } from './world.js?v=0410d35c98';
-import { ribbon } from './walk.js?v=0410d35c98';
+import { escortPath, sampleWalk, walkSurface } from './escort-path.js?v=4e51c3abaf';
+import { ROAD_STYLE } from './world.js?v=4e51c3abaf';
+import { ribbon } from './walk.js?v=4e51c3abaf';
 
 const clamp = THREE.MathUtils.clamp;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
